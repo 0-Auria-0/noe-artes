@@ -330,3 +330,10 @@ body main,body.w-full main{max-width:none;width:100%}body.w-lim main{max-width:1
 .lg-msg{color:var(--red);min-height:1.5em}.lg-msg.ok{color:var(--green)}.lg-form .btn{min-height:50px;width:100%;justify-content:center}
 .lg-alt{display:flex;flex-direction:column;align-items:flex-start;gap:4px}.lg-alt button{background:none;border:0;padding:8px 0;color:var(--ink);font:500 15px var(--sans);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 @media(max-width:760px){#login{grid-template-columns:1fr;grid-template-rows:auto 1fr}.lg-foto{padding:20px}.lg-foto img{max-height:24vh}.lg-form{align-self:start}}
+
+/* Abertura do painel: números ao lado da foto, sem vazio em cima */
+.capa{grid-template-columns:minmax(0,1fr) clamp(280px,32%,520px);align-items:center;margin-bottom:36px}
+.capa .tx{display:grid;gap:0}.capa h1{font-size:clamp(38px,4.4vw,68px)}.capa .lead{max-width:none;margin:12px 0 18px}.capa .tx p.date{margin-bottom:6px}
+.capa .strip{grid-template-columns:repeat(4,minmax(0,1fr));margin:28px 0 0}
+@media(max-width:1500px){.capa .strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px}.strip b{font-size:26px}}
+@media(max-width:900px){.capa{grid-template-columns:minmax(0,1fr)}.capa .ph1{width:min(100%,420px);justify-self:center;margin:6px 4px 0}}

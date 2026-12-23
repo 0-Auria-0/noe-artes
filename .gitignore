@@ -2,3 +2,6 @@ dados/
 node_modules/
 .firebase/
 *.log
+
+# tem o e-mail da dona
+firestore.rules

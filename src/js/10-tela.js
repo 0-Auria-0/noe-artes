@@ -7,7 +7,7 @@ function aplicarTela(){
   b.classList.toggle('d-compacta',tela.dens==='compacta');b.classList.toggle('d-espacosa',tela.dens==='espacosa');
   b.classList.toggle('w-full',tela.larg==='cheia');b.classList.toggle('w-lim',tela.larg==='limitada');b.classList.toggle('side-mini',tela.menu==='recolhido');
   if(tela.tema==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=tela.tema;
-  const t=document.querySelector('.sidetog span');if(t)t.textContent=tela.menu==='recolhido'?'Expandir menu':'Recolher menu';
+  const t=document.querySelector('button.sidetog span');if(t)t.textContent=tela.menu==='recolhido'?'Expandir menu':'Recolher menu';
 }
 function setTela(k,v){tela={...tela,[k]:v};try{localStorage.setItem('noe-tela',JSON.stringify(tela))}catch(_){}aplicarTela();if((location.hash||'')==='#ajustes')render()}
 aplicarTela();

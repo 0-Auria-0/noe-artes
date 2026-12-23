@@ -38,8 +38,14 @@ const API='https://firestore.googleapis.com/v1/projects/'+window.NOE_FIREBASE.pr
 const valor=v=>'stringValue' in v?v.stringValue:'integerValue' in v?+v.integerValue:'doubleValue' in v?v.doubleValue:'booleanValue' in v?v.booleanValue:'arrayValue' in v?(v.arrayValue.values||[]).map(valor):null;
 const campos=d=>Object.fromEntries(Object.entries(d.fields||{}).map(([k,v])=>[k,valor(v)]));
 const pega=(u,b)=>fetch(API+u,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{}).then(async r=>r.ok?r.json():r.status===404?null:Promise.reject(r.status));
-Promise.all([pega('/loja/info'),pega(':runQuery',{structuredQuery:{from:[{collectionId:'vitrine'}],where:{fieldFilter:{field:{fieldPath:'ativo'},op:'EQUAL',value:{booleanValue:true}}}}})]).then(([l,r])=>{
+let antes='',lido=0;
+function ler(){lido=Date.now();Promise.all([pega('/loja/info'),pega(':runQuery',{structuredQuery:{from:[{collectionId:'vitrine'}],where:{fieldFilter:{field:{fieldPath:'ativo'},op:'EQUAL',value:{booleanValue:true}}}}})]).then(([l,r])=>{
   if(l){loja=campos(l);if(loja.texto)$('#txt').textContent=loja.texto}
   const docs=(r||[]).filter(x=>x.document).map(x=>({id:x.document.name.split('/').pop(),...campos(x.document)}));
-  if(l||docs.length){itens=docs.sort((a,b)=>(a.ordem||0)-(b.ordem||0));pecas();medir()}barra()}).catch(()=>{});
+  if(l||docs.length){const novo=JSON.stringify(docs);if(novo===antes)return barra();antes=novo;itens=docs.sort((a,b)=>(a.ordem||0)-(b.ordem||0));pecas();medir()}barra()}).catch(()=>{});}
+ler();
+// tirou ou pôs uma peça no ateliê: quem está com a vitrine aberta vê ao voltar para ela, ou em até 2 minutos
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lido>5000)ler()});setInterval(()=>{if(!document.hidden)ler()},120000);
+try{if(localStorage.getItem('noe-dona'))$('#volta').hidden=false}catch(_){}
+
 })();

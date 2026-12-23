@@ -125,9 +125,9 @@ function vPainel(){
   if(!num(cfg.taxaCartao))pend.push(['#ajustes','Preencher a taxa do cartão em Ajustes']);
   const h=new Date().getHours(),sau=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite',a=atual();
   const lead=a?`Na bancada: <b>${esc(a.peca||'peça sem nome')}</b>${a.cliente?' para '+esc(a.cliente):''}${entregaDe(a)?', entrega em '+esc(dshort(entregaDe(a))):''}.`:'Nenhuma peça na bancada agora. Que tal abrir a próxima encomenda?';
-  $('#app').innerHTML=`<section class="capa"><div class="tx"><p class="date">${esc(new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))}</p><h1>${sau}, Paula</h1><p class="lead">${lead}</p><div class="row"><button class="btn gold" data-act="novo">${ic('plus')}Novo pedido</button><a class="btn ghost" href="#pecas">Ver portfólio</a></div></div>
-  <figure class="ph1"><img src="${FOTO.bolsaDet}" alt="Bolsa Camille em azul-noite com fecho dourado, usada no ombro" data-act="zoom" data-cap="Bolsa Camille"><figcaption>Bolsa Camille, fio de malha azul-noite. Feita por você.</figcaption></figure></section>`+
-  `<div class="strip"><div><small>Encomendas ativas</small><b>${ativos.length}</b><em>meta: uma por vez</em></div><div><small>A receber</small><b>${brl(receber)}</b><em>encomendas em aberto</em></div><div><small>Recebido no mês</small><b>${brl(rec)}</b><em>${desp?'despesas '+brl(desp):'sem despesas lançadas'}</em></div><div><small>Próxima entrega</small><b>${prox[0]?esc(dmini(prox[0].d)):'—'}</b><em>${prox[0]?esc(prox[0].p.cliente||''):'nada marcado'}</em></div></div>
+  $('#app').innerHTML=`<section class="capa"><div class="tx"><p class="date">${esc(new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))}</p><h1>${sau}, Paula</h1><p class="lead">${lead}</p><div class="row"><button class="btn gold" data-act="novo">${ic('plus')}Novo pedido</button><a class="btn ghost" href="#pecas">Ver portfólio</a></div>
+  <div class="strip"><div><small>Encomendas ativas</small><b>${ativos.length}</b><em>meta: uma por vez</em></div><div><small>A receber</small><b>${brl(receber)}</b><em>encomendas em aberto</em></div><div><small>Recebido no mês</small><b>${brl(rec)}</b><em>${desp?'despesas '+brl(desp):'sem despesas lançadas'}</em></div><div><small>Próxima entrega</small><b>${prox[0]?esc(dmini(prox[0].d)):'—'}</b><em>${prox[0]?esc(prox[0].p.cliente||''):'nada marcado'}</em></div></div></div>
+  <figure class="ph1"><img src="${FOTO.bolsaDet}" alt="Bolsa Camille em azul-noite com fecho dourado, usada no ombro" data-act="zoom" data-cap="Bolsa Camille"><figcaption>Bolsa Camille, fio de malha azul-noite. Feita por você.</figcaption></figure></section>
   <div class="grid2"><div class="col">${bench(a)}</div>
    <div class="col"><div class="panel"><div class="ph"><h2>Próximas entregas</h2><a href="#agenda" class="note">Agenda</a></div><div class="lst">${prox.length?prox.slice(0,5).map(({p,d})=>{const x=new Date(d+'T12:00');return `<div class="r click" data-act="abrir" data-id="${esc(p.id)}"><div class="row" style="gap:12px;flex-wrap:nowrap"><div class="dt"><b>${x.getDate()}</b><small>${esc(x.toLocaleDateString('pt-BR',{month:'short'}).replace('.',''))}</small></div><div><b style="font-weight:600">${esc(p.cliente||'—')}</b><small>${esc(p.peca||'')}</small></div></div><div style="text-align:right">${badge(p.status)}<small>${brl(preco(p).final)}</small></div></div>`}).join(''):'<div class="note">Nenhuma entrega marcada.</div>'}</div></div>
    <div class="panel"><h2>O que fazer agora</h2>${pend.length?pend.slice(0,7).map(([id,t])=>`<div class="todo" ${id&&id[0]==='#'?`data-go="${id}"`:id?`data-act="abrir" data-id="${esc(id)}"`:''}>${ic('alert')}<span>${t}</span></div>`).join(''):'<div class="note">Tudo em dia.</div>'}</div></div></div>`;
@@ -511,7 +511,7 @@ function aplicarTela(){
   b.classList.toggle('d-compacta',tela.dens==='compacta');b.classList.toggle('d-espacosa',tela.dens==='espacosa');
   b.classList.toggle('w-full',tela.larg==='cheia');b.classList.toggle('w-lim',tela.larg==='limitada');b.classList.toggle('side-mini',tela.menu==='recolhido');
   if(tela.tema==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=tela.tema;
-  const t=document.querySelector('.sidetog span');if(t)t.textContent=tela.menu==='recolhido'?'Expandir menu':'Recolher menu';
+  const t=document.querySelector('button.sidetog span');if(t)t.textContent=tela.menu==='recolhido'?'Expandir menu':'Recolher menu';
 }
 function setTela(k,v){tela={...tela,[k]:v};try{localStorage.setItem('noe-tela',JSON.stringify(tela))}catch(_){}aplicarTela();if((location.hash||'')==='#ajustes')render()}
 aplicarTela();
@@ -657,12 +657,12 @@ function vAjustes(){
   `<div class="grid2"><div class="col"><div class="panel"><h2>Preço</h2><div class="form">${f('hora','Valor da hora (R$)')}${f('lucro','Lucro (%)')}${f('fixos','Custos fixos por peça (R$)')}${f('taxaCartao','Taxa do cartão (%)','Aproximação e link; repassada à cliente')}${f('urgencia','Taxa de urgência (%)')}${f('entrega','Entrega padrão (R$)')}</div></div>
   <div class="panel"><h2>Regras para a cliente</h2><p class="note" style="margin-top:-6px">Entram no resumo que a cliente aprova antes do sinal.</p><textarea data-cfg="regras" style="min-height:200px">${esc(cfg.regras)}</textarea></div>${painelCustos()}</div>
   <div class="col"><div class="panel"><h2>Prazo</h2><div class="form">${f('horasSemana','Horas de crochê por semana','Terça e quinta à noite, sábado e domingo')}<label>Lembrete de pausa (minutos)<input data-cfg="pausaMin" type="number" inputmode="numeric" value="${esc(pmin())}"><span class="note" style="font-weight:400">Aparece enquanto o cronômetro roda. 0 desliga; o indicado é de 30 a 60.</span></label></div></div>
-  ${painelConta()}${painelBackup()}${painelTela()}</div></div>`;
+  ${painelConta()}${painelAparelhos()}${painelBackup()}${painelTela()}</div></div>`;
 }
 
 function modal(html){modalOpen=true;$('#modal').innerHTML=`<div class="modal" data-act="fundo"><div class="box" role="dialog" aria-modal="true">${html}</div></div>`;setTimeout(()=>$('#modal input,#modal textarea')?.focus(),40)}
 function fechar(){if(busy)return;modalOpen=false;imgs=[];$('#modal').innerHTML='';render()}
-function mMais(){modal(`<div class="ph"><h2>Mais</h2><button class="btn ghost icon" data-act="fechar" aria-label="Fechar">${ic('x')}</button></div><div class="lst">${[['receitas','Receitas e ferramentas','chart'],['pecas','Portfólio','img'],['vitrine','Vitrine das clientes','users'],['agenda','Calendário de entregas','cal'],['clientes','Clientes','users'],['materiais','Materiais e caixa','yarn'],['ajustes','Ajustes','set']].map(([k,l,i])=>`<div class="r click" data-go="#${k}"><div class="row">${ic(i)}<b style="font-weight:500">${l}</b></div>${ic('next')}</div>`).join('')}</div>`)}
+function mMais(){modal(`<div class="ph"><h2>Mais</h2><button class="btn ghost icon" data-act="fechar" aria-label="Fechar">${ic('x')}</button></div><div class="lst">${[['receitas','Receitas e ferramentas','chart'],['pecas','Portfólio','img'],['vitrine','Peças da vitrine','users'],['agenda','Calendário de entregas','cal'],['clientes','Clientes','users'],['materiais','Materiais e caixa','yarn'],['ajustes','Ajustes','set']].map(([k,l,i])=>`<div class="r click" data-go="#${k}"><div class="row">${ic(i)}<b style="font-weight:500">${l}</b></div>${ic('next')}</div>`).join('')}<a class="r click" href="/" style="color:inherit;text-decoration:none"><div class="row">${ic('img')}<b style="font-weight:500">Sair para a vitrine</b></div>${ic('next')}</a></div>`)}
 function mNovo(base){
   modal(`<div class="ph"><h2>Novo pedido</h2><button class="btn ghost icon" data-act="fechar" aria-label="Fechar">${ic('x')}</button></div>
   <p class="note" style="margin-top:-6px">Cole a conversa da cliente e anexe os prints. O assistente preenche a ficha e lista o que falta combinar.</p>
@@ -842,8 +842,24 @@ new ResizeObserver(()=>justificar()).observe(document.querySelector('main'));
 function painelConta(){
   return `<div class="panel"><h2>Sua conta</h2><div class="acct"><div class="av">P</div><div><b style="font-weight:600">${esc(quem?.nome||'Paula')}</b><div class="note">${esc(quem?.email||'')}</div></div></div>
   <p class="note" style="margin:14px 0 0">Só esta conta abre o ateliê. O login fica salvo neste aparelho até você sair.</p>
-  <div class="row" style="margin-top:12px"><button class="btn ghost sm" data-act="trocarSenha">Trocar senha</button><button class="btn ghost sm" data-act="sair">Sair</button>${instalarEvt?'<button class="btn gold sm" data-act="instalar">Instalar como aplicativo</button>':''}</div>
+  <div class="row" style="margin-top:12px"><button class="btn ghost sm" data-act="trocarSenha">Trocar senha</button><button class="btn ghost sm" data-act="sair">Sair da conta</button>${instalarEvt?'<button class="btn gold sm" data-act="instalar">Instalar como aplicativo</button>':''}</div>
   ${instalarEvt||matchMedia('(display-mode:standalone)').matches?'':'<p class="note" style="margin-top:12px">Para ter o ícone no celular: menu do navegador, depois "Adicionar à tela inicial" ou "Instalar aplicativo".</p>'}</div>`;
+}
+// ---- Aparelhos onde a conta está aberta
+S.aparelhos=[];
+const APARELHO=(()=>{let i='';try{i=localStorage.getItem('noe-aparelho')||'';if(!/^[a-z0-9]{12,40}$/.test(i)){i=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(36).padStart(2,'0')).join('').slice(0,20);localStorage.setItem('noe-aparelho',i)}}catch(_){i='semmemoria000'}return i})();
+const nomeAparelho=()=>{const u=navigator.userAgentData,tipo=matchMedia('(max-width:900px)').matches?'Celular':'Computador';return tipo+(u&&u.platform?' '+u.platform:'')+(matchMedia('(display-mode:standalone)').matches?' (aplicativo)':'')};
+function registrarAparelho(){
+  try{localStorage.setItem('noe-dona','1')}catch(_){}
+  const r=fs.doc(base()+'/aparelhos/'+APARELHO);let primeiro=true;
+  r.onSnapshot(s=>{if(s.metadata.fromCache)return;const d=s.exists?s.data():{};if(d.desconectar){EXTRA_ACT.sair();return}
+    if(primeiro){primeiro=false;fire(r.set({nome:nomeAparelho(),desde:d.desde||Date.now(),visto:Date.now()},{merge:true}))}},()=>{});
+  fs.collection(base()+'/aparelhos').onSnapshot(s=>{S.aparelhos=s.docs.map(d=>({id:d.id,...d.data()}));if(loaded&&!modalOpen&&!busy&&location.hash==='#ajustes'&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''))render()},()=>{});
+}
+function painelAparelhos(){
+  const L=[...S.aparelhos].sort((a,b)=>(b.visto||0)-(a.visto||0));
+  return `<div class="panel"><h2>Aparelhos conectados</h2><p class="note" style="margin-top:-6px">Cada um continua logado até você sair nele ou desconectar aqui.</p><div class="lst">${L.map(a=>`<div class="r"><div><b style="font-weight:600">${esc(a.nome||'Aparelho')}</b><small>${a.id===APARELHO?'Este aparelho':a.desconectar?'Sai assim que abrir o ateliê':'Visto em '+esc(new Date(num(a.visto)).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}</small></div>${a.id===APARELHO||a.desconectar?'':`<button class="btn ghost sm" data-act="desconectar" data-id="${esc(a.id)}">Desconectar</button>`}</div>`).join('')||'<div class="note">Registrando este aparelho…</div>'}</div>
+  <p class="note" style="margin-top:10px">Perdeu um aparelho? Desconecte aqui e troque a senha também.</p></div>`;
 }
 function painelLoja(){
   const L=S.loja||{},u=linkVitrine();
@@ -865,12 +881,14 @@ async function exportar(){
   out.colecoes.config={geral:cfg,tendencias:tInfo};for(const {id,...r} of S.vitrine)out.vitrine[id]=r;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='noeartes-copia-'+iso(today())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);saveCfg('copiaEm',Date.now());
 }
+const VIT_CAMPOS=['nome','cat','cor','preco','prazo','desc','ativo','ordem','foto','fotos','atualizado'];
+const so=(d,L)=>Object.fromEntries(Object.entries(d||{}).filter(([k])=>L.includes(k)));
 async function importar(file){
   const diz=v=>{impMsg=v;document.querySelectorAll('#imp-msg').forEach(e=>e.textContent=v)};diz('Lendo o arquivo…');
   try{const j=JSON.parse(await file.text());if(j.app!=='noeartes'||!j.colecoes)throw new Error('este arquivo não é do Nó e Artes');
     const L=[];for(const [c,docs] of Object.entries(j.colecoes)){if(![...COLS,'config','fotos'].includes(c))continue;for(const [id,d] of Object.entries(docs||{}))if(/^[\w.~:@+-]{1,200}$/.test(id))L.push([base()+'/'+c+'/'+id,d])}
-    for(const [id,d] of Object.entries(j.vitrine||{}))if(/^[\w-]{1,200}$/.test(id))L.push(['vitrine/'+id,d]);
-    if(j.loja&&Object.keys(j.loja).length)L.push(['loja/info',j.loja]);
+    for(const [id,d] of Object.entries(j.vitrine||{}))if(/^[\w-]{1,200}$/.test(id))L.push(['vitrine/'+id,so(d,VIT_CAMPOS)]);
+    if(j.loja&&Object.keys(j.loja).length)L.push(['loja/info',so(j.loja,['whatsapp','instagram','texto'])]);
     let b=fs.batch(),k=0,peso=0;
     for(const [p,d] of L){const t=JSON.stringify(d).length;if(k&&(k>=300||peso+t>4e6)){await b.commit();b=fs.batch();k=peso=0}b.set(fs.doc(p),d);k++;peso+=t}
     if(k)await b.commit();diz(L.length+' itens importados.');toast('Dados importados')}
@@ -909,10 +927,11 @@ function mVitrine(id){
 const vitCol=()=>fs.collection('vitrine');
 const semearVitrine=()=>PECAS.forEach((p,i)=>fire(vitCol().doc(p.id).set({nome:p.nome,cat:p.cat,desc:p.txt,cor:p.cor,preco:p.id==='camille'?150:0,prazo:'2 a 3 semanas',foto:fsrc(p.fotos[0]),fotos:p.fotos.map(fsrc),ativo:true,ordem:i,atualizado:Date.now()})));
 const EXTRA_ACT={
+  desconectar:(b,id)=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmar?';return}fire(fs.doc(base()+'/aparelhos/'+id).set({desconectar:true},{merge:true}));toast('Vai sair assim que abrir')},
   semApp:()=>{try{localStorage.setItem('noe-sem-app','1')}catch(_){}render()},
   semAviso:async()=>{await saveCfg('semAviso',true);render()},
   sair:async()=>{ // sai e apaga deste aparelho a cópia dos dados
-    uid=null;try{await firebase.auth().signOut();await fs.terminate();await fs.clearPersistence()}catch(_){}location.replace('/atelie')},
+    const u0=uid;uid=null;try{localStorage.removeItem('noe-dona')}catch(_){}try{if(u0)await Promise.race([fs.doc('usuarios/'+u0+'/aparelhos/'+APARELHO).delete(),new Promise(r=>setTimeout(r,1500))])}catch(_){}try{await firebase.auth().signOut();await fs.terminate();await fs.clearPersistence()}catch(_){}location.replace('/atelie')},
   trocarSenha:()=>firebase.auth().sendPasswordResetEmail(quem.email).then(()=>toast('Mandei um link para '+quem.email)).catch(()=>toast('Não consegui mandar o e-mail agora')),
   instalar:async()=>{if(!instalarEvt)return;instalarEvt.prompt();await instalarEvt.userChoice;instalarEvt=null;render()},
   novaVitrine:()=>mVitrine(''),editVitrine:(b,id)=>mVitrine(id),
@@ -961,16 +980,17 @@ async function buscarNovidades(){
 
 // ===== 19-entrada.js
 // ---- Entrada
-const ERROS={'auth/invalid-action-code':'Este link já foi usado ou não vale mais. Tente entrar; se não der, peça um novo e use o e-mail mais recente.','auth/expired-action-code':'Este link venceu. Peça um novo.','auth/invalid-credential':'E-mail ou senha não conferem. Se é o seu primeiro acesso, use "Criar minha senha".','auth/wrong-password':'A senha não confere.','auth/user-not-found':'Ainda não há conta com este e-mail. Use "Criar minha senha".','auth/email-already-in-use':'Esta conta já existe. Entre com a sua senha ou peça uma nova em "Esqueci a senha".','auth/weak-password':'A senha precisa ter pelo menos 8 caracteres.','auth/too-many-requests':'Muitas tentativas seguidas. Espere alguns minutos.','auth/network-request-failed':'Sem internet agora. Conecte e tente de novo.','auth/invalid-email':'Confira o e-mail.','auth/configuration-not-found':'O login ainda não foi ligado no Firebase.','auth/operation-not-allowed':'O login por e-mail e senha ainda não foi ligado no Firebase.'};
+const ERROS={'auth/invalid-action-code':'Este link já foi usado ou não vale mais. Tente entrar; se não der, peça um novo e use o e-mail mais recente.','auth/expired-action-code':'Este link venceu. Peça um novo.','auth/invalid-credential':'E-mail ou senha não conferem. Se esqueceu, peça um link em "Esqueci a senha".','auth/wrong-password':'A senha não confere.','auth/user-not-found':'Ainda não há conta com este e-mail. Use "Criar minha senha".','auth/email-already-in-use':'Esta conta já existe. Entre com a sua senha ou peça uma nova em "Esqueci a senha".','auth/weak-password':'A senha precisa ter pelo menos 10 caracteres.','auth/too-many-requests':'Muitas tentativas seguidas. Espere alguns minutos.','auth/network-request-failed':'Sem internet agora. Conecte e tente de novo.','auth/invalid-email':'Confira o e-mail.','auth/configuration-not-found':'O login ainda não foi ligado no Firebase.','auth/operation-not-allowed':'O login por e-mail e senha ainda não foi ligado no Firebase.'};
 const erroTxt=e=>ERROS[e&&e.code]||'Não deu certo agora ('+(e&&e.code||'erro')+').';
-const ehDona=u=>String(u&&u.email||'').toLowerCase()===window.NOE_DONA;
+const codigo=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const ehDona=async u=>!!window.NOE_EXEMPLO||await codigo(String(u&&u.email||'').toLowerCase())===window.NOE_DONA;
 // Lê o link do e-mail, colado inteiro ou aberto direto neste endereço
 function lerLink(txt,n=0){try{const q=new URL(String(txt).trim()).searchParams;if(q.get('oobCode'))return{modo:q.get('mode'),cod:q.get('oobCode')};for(const k of ['link','q','url'])if(q.get(k)&&n<3)return lerLink(q.get(k),n+1)}catch(_){}return null}
 let codSenha='';
 async function usarLink(l){const A=firebase.auth();
   if(l.modo==='resetPassword'){await A.verifyPasswordResetCode(l.cod);codSenha=l.cod;return telaLogin('nova')}
   if(l.modo!=='verifyEmail')throw{code:'auth/invalid-action-code'};
-  await A.applyActionCode(l.cod);const u=A.currentUser;if(u){await u.reload();await A.currentUser.getIdToken(true);if(A.currentUser.emailVerified&&ehDona(A.currentUser))return abrir(A.currentUser)}
+  await A.applyActionCode(l.cod);const u=A.currentUser;if(u){await u.reload();await A.currentUser.getIdToken(true);if(A.currentUser.emailVerified&&await ehDona(A.currentUser))return abrir(A.currentUser)}
   telaLogin('entrar','E-mail confirmado. Agora é só entrar.',true)}
 const campoLink=()=>`<label>Link do e-mail<input id="lg-link" type="url" inputmode="url" autocomplete="off" placeholder="Cole o link aqui"><small>Se o link abrir com erro, copie o endereço dele e cole aqui.</small></label>`;
 function telaLogin(modo='entrar',msg='',ok=false){
@@ -980,9 +1000,9 @@ function telaLogin(modo='entrar',msg='',ok=false){
   el.innerHTML=`<div class="lg-foto"><img src="/fotos/19ad285bd8148eff6d2afb2fd554917c.jpg" alt=""></div>
   <form class="lg-form" novalidate><a class="lg-marca" href="/"><svg><use href="#logo"/></svg><b>Nó e Artes</b></a><h1>${T[0]}</h1>
   ${modo==='verificar'?`<p>Mandei um link para <b>${esc(firebase.auth().currentUser?.email||'')}</b>. Abra o e-mail, toque no link e volte aqui. Se não achar, olhe no spam.</p>${campoLink()}`:modo==='nova'?'':`<label>E-mail<input id="lg-mail" type="email" autocomplete="username" required value="${mail}"></label>`}
-  ${modo==='esqueci'?campoLink():''}${['entrar','criar','nova'].includes(modo)?`<label>Senha<input id="lg-senha" type="password" autocomplete="${modo!=='entrar'?'new-password':'current-password'}" minlength="8" required>${modo!=='entrar'?'<small>Pelo menos 8 caracteres.</small>':''}</label>`:''}
+  ${modo==='esqueci'?campoLink():''}${['entrar','criar','nova'].includes(modo)?`<label>Senha<input id="lg-senha" type="password" autocomplete="${modo!=='entrar'?'new-password':'current-password'}" minlength="${modo==='entrar'?6:10}" required>${modo!=='entrar'?'<small>Pelo menos 10 caracteres.</small>':''}</label>`:''}
   <p class="lg-msg ${ok?'ok':''}" role="status">${esc(msg)}</p><button class="btn gold" type="submit">${T[1]}</button>
-  <div class="lg-alt">${modo==='entrar'?'<button type="button" data-lg="criar">Primeiro acesso: criar minha senha</button><button type="button" data-lg="esqueci">Esqueci a senha</button>':modo==='verificar'?'<button type="button" data-lg="reenviar">Mandar o link de novo</button><button type="button" data-lg="sair">Usar outra conta</button>':'<button type="button" data-lg="entrar">Voltar para entrar</button>'}</div></form>`;
+  <div class="lg-alt">${modo==='entrar'?'<button type="button" data-lg="esqueci">Esqueci a senha</button>':modo==='verificar'?'<button type="button" data-lg="reenviar">Mandar o link de novo</button><button type="button" data-lg="sair">Usar outra conta</button>':'<button type="button" data-lg="entrar">Voltar para entrar</button>'}</div></form>`;
   const A=firebase.auth(),diz=(m,o)=>{const p=el.querySelector('.lg-msg');p.textContent=m;p.className='lg-msg'+(o?' ok':'')};
   el.querySelectorAll('[data-lg]').forEach(b=>b.onclick=async()=>{const k=b.dataset.lg;
     if(k==='sair')return A.signOut();
@@ -991,11 +1011,11 @@ function telaLogin(modo='entrar',msg='',ok=false){
   el.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const bt=el.querySelector('[type=submit]');bt.disabled=true;
     try{
       const colado=$('#lg-link')?.value.trim();if(colado){const l=lerLink(colado);if(!l)return diz('Não reconheci este link. Copie o endereço inteiro, desde o https.');return await usarLink(l)}
-      if(modo==='nova'){const s=$('#lg-senha').value;if(s.length<8)return diz(ERROS['auth/weak-password']);await A.confirmPasswordReset(codSenha,s);codSenha='';return telaLogin('entrar','Senha trocada. Agora é só entrar.',true)}
+      if(modo==='nova'){const s=$('#lg-senha').value;if(s.length<10)return diz(ERROS['auth/weak-password']);await A.confirmPasswordReset(codSenha,s);codSenha='';return telaLogin('entrar','Senha trocada. Agora é só entrar.',true)}
       if(modo==='verificar'){const u=A.currentUser;await u.reload();if(!A.currentUser.emailVerified)return diz('Ainda não recebi a confirmação. Toque no link do e-mail primeiro.');await u.getIdToken(true);return abrir(A.currentUser)}
       const m=$('#lg-mail').value.trim().toLowerCase(),s=$('#lg-senha')?.value||'';if(!m)return diz('Escreva o e-mail.');
       if(modo==='esqueci'){await A.sendPasswordResetEmail(m);return diz('Se houver conta com este e-mail, o link chega em alguns minutos.',true)}
-      if(modo==='criar'){if(m!==window.NOE_DONA)return diz('Este ateliê é particular: só o e-mail da dona pode criar conta.');if(s.length<8)return diz(ERROS['auth/weak-password']);
+      if(modo==='criar'){if(!await ehDona({email:m}))return diz('Este ateliê é particular: só o e-mail da dona pode criar conta.');if(s.length<10)return diz(ERROS['auth/weak-password']);
         const c=await A.createUserWithEmailAndPassword(m,s);await c.user.sendEmailVerification({url:location.origin+'/atelie'}).catch(()=>{});return}
       if(!s)return diz('Escreva a senha.');await A.signInWithEmailAndPassword(m,s);
     }catch(e){diz(erroTxt(e))}finally{bt.disabled=false}};
@@ -1006,7 +1026,7 @@ function abrir(u){
   $('#login')?.remove();if(uid)return;uid=u.uid;
   quem={nome:'Paula Bretas',email:u.email||''};
   db={collection:n=>wCol(fs.collection(base()+'/'+n)),doc:p=>wDoc(fs.doc(base()+'/'+p))};
-  assets=assetsFB;sample=true;imgOk=true;
+  registrarAparelho();assets=assetsFB;sample=true;imgOk=true;
   mcp={callTool:(s,t,a)=>{const f=x=>x.replace(/[-:]/g,'');const u=new URL('https://calendar.google.com/calendar/render');u.search=new URLSearchParams({action:'TEMPLATE',text:a.summary,dates:f(a.startTime)+'/'+f(a.endTime),ctz:'America/Sao_Paulo'});window.open(u,'_blank','noopener');return Promise.resolve()}};
   const quiet=()=>{const ae=document.activeElement;return busy||modalOpen||(ae&&(ae.dataset?.f||ae.dataset?.cfg||['m-txt','busca','rq','lj-wa','lj-ig','lj-txt'].includes(ae.id))&&ae.tagName!=='SELECT')};
   const timer=setTimeout(()=>{if(!loaded)$('#app').innerHTML='<div class="empty"><b>Os dados ainda não chegaram</b>Confira a internet e abra de novo.</div>'},12000);
@@ -1033,7 +1053,7 @@ function abrir(u){
   firebase.auth().onAuthStateChanged(async u=>{
     if(doLink){const l=doLink;doLink=null;telaLogin('entrar','Conferindo o link…',true);try{return await usarLink(l)}catch(e){return telaLogin(u&&!u.emailVerified?'verificar':'entrar',erroTxt(e))}}
     if(!u){if(uid)return location.reload();if(!loaded)telaLogin();return}
-    if(!ehDona(u)){await firebase.auth().signOut();return telaLogin('entrar','Esta conta não tem acesso a este ateliê.')}
+    if(!await ehDona(u)){await firebase.auth().signOut();return telaLogin('entrar','Esta conta não tem acesso a este ateliê.')}
     if(!u.emailVerified)return telaLogin('verificar');
     abrir(u);if(window.NOE_EXEMPLO){const f=document.createElement('div');f.className='fx-ex';f.textContent='Modo de exemplo: dados inventados, nada fica salvo';document.body.appendChild(f)}
   });

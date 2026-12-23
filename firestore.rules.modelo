@@ -1,3 +1,4 @@
+// Modelo: troque EMAIL-DA-DONA. A regra real (firestore.rules) fica só no computador e no Firebase.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -14,11 +15,16 @@ service cloud.firestore {
     // Vitrine: qualquer pessoa vê as peças ligadas; só a dona muda.
     match /vitrine/{peca} {
       allow read: if resource.data.ativo == true || dona();
-      allow write: if dona();
+      allow delete: if dona();
+      // Só entram campos públicos: nome de cliente, contato ou valor de pedido são recusados aqui
+      allow create, update: if dona()
+        && request.resource.data.keys().hasOnly(['nome', 'cat', 'cor', 'preco', 'prazo', 'desc', 'ativo', 'ordem', 'foto', 'fotos', 'atualizado']);
     }
     match /loja/info {
       allow get: if true;
-      allow write: if dona();
+      allow delete: if dona();
+      allow create, update: if dona()
+        && request.resource.data.keys().hasOnly(['whatsapp', 'instagram', 'texto']);
     }
   }
 }

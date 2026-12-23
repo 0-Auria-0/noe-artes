@@ -25,10 +25,11 @@ function mVitrine(id){
 const vitCol=()=>fs.collection('vitrine');
 const semearVitrine=()=>PECAS.forEach((p,i)=>fire(vitCol().doc(p.id).set({nome:p.nome,cat:p.cat,desc:p.txt,cor:p.cor,preco:p.id==='camille'?150:0,prazo:'2 a 3 semanas',foto:fsrc(p.fotos[0]),fotos:p.fotos.map(fsrc),ativo:true,ordem:i,atualizado:Date.now()})));
 const EXTRA_ACT={
+  desconectar:(b,id)=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmar?';return}fire(fs.doc(base()+'/aparelhos/'+id).set({desconectar:true},{merge:true}));toast('Vai sair assim que abrir')},
   semApp:()=>{try{localStorage.setItem('noe-sem-app','1')}catch(_){}render()},
   semAviso:async()=>{await saveCfg('semAviso',true);render()},
   sair:async()=>{ // sai e apaga deste aparelho a cópia dos dados
-    uid=null;try{await firebase.auth().signOut();await fs.terminate();await fs.clearPersistence()}catch(_){}location.replace('/atelie')},
+    const u0=uid;uid=null;try{localStorage.removeItem('noe-dona')}catch(_){}try{if(u0)await Promise.race([fs.doc('usuarios/'+u0+'/aparelhos/'+APARELHO).delete(),new Promise(r=>setTimeout(r,1500))])}catch(_){}try{await firebase.auth().signOut();await fs.terminate();await fs.clearPersistence()}catch(_){}location.replace('/atelie')},
   trocarSenha:()=>firebase.auth().sendPasswordResetEmail(quem.email).then(()=>toast('Mandei um link para '+quem.email)).catch(()=>toast('Não consegui mandar o e-mail agora')),
   instalar:async()=>{if(!instalarEvt)return;instalarEvt.prompt();await instalarEvt.userChoice;instalarEvt=null;render()},
   novaVitrine:()=>mVitrine(''),editVitrine:(b,id)=>mVitrine(id),

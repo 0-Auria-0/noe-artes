@@ -17,6 +17,9 @@ MEDIR = """()=>{const W=document.documentElement.clientWidth,P=[],m=document.que
   for(const g of app.querySelectorAll('.grid2'))if(g.children.length<2)P.push('coluna vazia em .grid2');
   const topos={};for(const g of app.querySelectorAll('.just')){for(const f of g.children){const r=f.getBoundingClientRect(),k=Math.round(f.offsetTop/12);topos[k]=Math.max(topos[k]||0,f.offsetLeft+f.offsetWidth-g.offsetLeft);}
    for(const k in topos)if(g.children.length>1&&g.clientWidth-topos[k]>g.clientWidth*.12)P.push('fileira de fotos com buraco');for(const k in topos)delete topos[k]}}
+ // vazio em cima ou embaixo de um bloco que divide a linha com outro mais alto
+ for(const g of document.querySelectorAll('#app section,#app .capa,#app .det,#app .loja2,.dentro')){const c=[...g.children].filter(e=>e.offsetHeight);if(c.length<2)continue;const r=c.map(e=>e.getBoundingClientRect());
+  for(let i=1;i<r.length;i++)if((r[i].left>=r[i-1].right-4||r[i].right<=r[i-1].left+4)&&Math.abs(r[i].top-r[i-1].top)>200)P.push('vazio de '+Math.round(Math.abs(r[i].top-r[i-1].top))+'px em cima de um bloco em .'+g.className)}
  for(const i of document.images){if(!i.offsetWidth||i.offsetWidth<50)continue;if(!i.naturalWidth){P.push('foto não abre '+i.src.slice(-40));continue}
   const a=i.offsetWidth/i.offsetHeight,n=i.naturalWidth/i.naturalHeight,x=1-Math.min(a/n,n/a),of=getComputedStyle(i).objectFit;if(x>.04&&of!=='contain')P.push((of==='cover'?'foto cortada ':'foto esticada ')+Math.round(x*100)+'% '+(i.alt||'').slice(0,30))}
  for(const e of document.querySelectorAll('main h1,main h2,main h3,main button,main .btn'))if(e.offsetWidth&&e.scrollWidth>e.clientWidth+3&&getComputedStyle(e).display!=='inline')P.push('texto vazando: '+e.textContent.trim().slice(0,30));
