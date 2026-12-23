@@ -1,0 +1,11 @@
+function vModelos(){
+  $('#app').innerHTML=top('Modelos','Suas peças base, com horas, material e receita prontos para reaproveitar',`<button class="btn gold" data-act="novoModelo">${ic('plus')}Novo modelo</button>`)+
+  (S.modelos.length?`<div class="cards">${S.modelos.map(m=>{const pr=preco({horasEst:m.horas,material:m.material});return `<div class="mc"><h3>${esc(m.nome)}</h3><div class="note">${esc(m.descricao||'')}</div><div class="note">${num(m.horas)?esc(m.horas)+' h':'horas a definir'} · material ${brl(m.material)}${m.nivel?' · '+esc(m.nivel):''}</div><div class="p">${brl(pr.total)}<span class="note" style="font:400 12px var(--sans)"> sugerido</span></div><div class="row"><button class="btn sm" data-act="pedidoModelo" data-id="${esc(m.id)}">Criar pedido</button><button class="btn ghost sm" data-act="editModelo" data-id="${esc(m.id)}">Editar</button></div></div>`}).join('')}</div>`:'<div class="panel empty"><b>Nenhum modelo ainda</b>Salve uma receita como modelo, ou cadastre suas peças mais pedidas.</div>');
+}
+function mModelo(id,base){
+  const m=S.modelos.find(x=>x.id===id)||base||{};
+  modal(`<div class="ph"><h2>${m.id?'Editar modelo':'Novo modelo'}</h2><button class="btn ghost icon" data-act="fechar" aria-label="Fechar">${ic('x')}</button></div>
+  <div class="form"><label class="full">Nome<input id="mo-nome" value="${esc(m.nome)}" placeholder="Bolsa Camille"></label><label class="full">Descrição<input id="mo-desc" value="${esc(m.descricao)}" placeholder="Fio náutico, forro de cetim, 24 × 14 cm"></label><label>Horas<input id="mo-h" type="number" inputmode="decimal" value="${esc(m.horas??'')}"></label><label>Material (R$)<input id="mo-mat" type="number" inputmode="decimal" value="${esc(m.material??'')}"></label><label>Nível<select id="mo-niv">${['','Básico','Fácil','Intermediário','Experiente'].map(n=>`<option ${m.nivel===n?'selected':''}>${n}</option>`).join('')}</select></label><label class="full">Receita<textarea id="mo-rec" style="min-height:160px">${esc(m.receita)}</textarea></label></div>
+  <div class="row" style="margin-top:16px;justify-content:space-between">${m.id?`<button class="btn danger" data-act="delModelo" data-id="${esc(m.id)}">Excluir</button>`:'<span></span>'}<button class="btn" data-act="salvarModelo2" data-id="${esc(m.id||'')}">Salvar modelo</button></div>`);
+}
+

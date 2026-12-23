@@ -4,7 +4,7 @@
     python revisao/revisar.py https://noeartes-croche.web.app   (testa o site no ar)
 Usa o modo de exemplo (/atelie?exemplo): dados inventados, sem login, sem tocar no banco.
 Aponta: sobra de espaço ao lado, rolagem para o lado, foto cortada ou esticada, texto vazando e erro de código."""
-import http.server, os, sys, threading
+import http.server, json, os, sys, threading
 from playwright.sync_api import sync_playwright
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public")
 TELAS = "painel pedidos agenda clientes tendencias receitas modelos ferramentas pecas vitrine materiais financeiro ajustes".split()
@@ -21,11 +21,14 @@ MEDIR = """()=>{const W=document.documentElement.clientWidth,P=[],m=document.que
   const a=i.offsetWidth/i.offsetHeight,n=i.naturalWidth/i.naturalHeight,x=1-Math.min(a/n,n/a),of=getComputedStyle(i).objectFit;if(x>.04&&of!=='contain')P.push((of==='cover'?'foto cortada ':'foto esticada ')+Math.round(x*100)+'% '+(i.alt||'').slice(0,30))}
  for(const e of document.querySelectorAll('main h1,main h2,main h3,main button,main .btn'))if(e.offsetWidth&&e.scrollWidth>e.clientWidth+3&&getComputedStyle(e).display!=='inline')P.push('texto vazando: '+e.textContent.trim().slice(0,30));
  return [...new Set(P)]}"""
+CSP = [k["value"] for g in json.load(open(os.path.join(RAIZ, "..", "firebase.json"), encoding="utf-8"))["hosting"]["headers"] for k in g["headers"] if k["key"] == "Content-Security-Policy"][0]
 class H(http.server.SimpleHTTPRequestHandler):
     def __init__(s, *a, **k): super().__init__(*a, directory=RAIZ, **k)
     def do_GET(s):
         if s.path.split("?")[0] == "/atelie": s.path = "/atelie.html"
         return super().do_GET()
+    def end_headers(s):
+        s.send_header("Content-Security-Policy", CSP); super().end_headers()
     def log_message(s, *a): pass
 if len(sys.argv) > 1: B = sys.argv[1].rstrip("/")
 else:
@@ -38,7 +41,7 @@ with sync_playwright() as p:
     br = p.chromium.launch()
     for w, h in TAMANHOS:
         cx = br.new_context(viewport={"width": w, "height": h}, service_workers="block", locale="pt-BR", reduced_motion="reduce"); pg = cx.new_page(); er = []
-        pg.on("pageerror", lambda e: er.append("erro: " + str(e)[:120]))
+        pg.on("pageerror", lambda e: er.append("erro: " + str(e)[:120])); pg.on("console", lambda m: er.append("bloqueado: " + m.text[:160]) if "Content Security" in m.text else None)
         pg.goto(B + "/"); pg.wait_for_timeout(1200); diz(f"{w}px vitrine das clientes", pg.evaluate(MEDIR))
         pg.goto(B + "/atelie?exemplo"); pg.wait_for_selector("#app h1", timeout=15000)
         for menu in (["aberto", "fechado"] if w > 900 else ["celular"]):
