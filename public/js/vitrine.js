@@ -11,10 +11,13 @@ const PADRAO=[
  {id:'xuxinha',nome:'Xuxinha lilás e verde',cor:'#bba3e3',desc:'Base lilás com babado verde de fio brilhante.',fotos:['6759090209ce6a23766a18bb5c375e9a'].map(F)},
  {id:'porta',nome:'Porta-copos coração',cor:'#1f5148',desc:'Verde com brilho dourado e acabamento lilás.',fotos:['1a6dd2f799735a570df71e91fd9cede0'].map(F)}];
 let itens=[],pronta=false,loja={},sac=[];const vendo={};
-try{sac=JSON.parse(localStorage.getItem('noe-sacola')||'[]');if(!Array.isArray(sac))sac=[]}catch(_){}
+// A lista fica guardada neste aparelho por 7 dias, contados da última mudança
+let obs='';
+try{const g=JSON.parse(localStorage.getItem('noe-sacola')||'[]'),L=Array.isArray(g)?g:g&&Date.now()-g.em<7*864e5?g.ids:[];sac=Array.isArray(L)?L.filter(x=>typeof x==='string'):[]}catch(_){}
+const guarda=()=>{try{sac.length?localStorage.setItem('noe-sacola',JSON.stringify({ids:sac,em:Date.now()})):localStorage.removeItem('noe-sacola')}catch(_){}};
 const claro=c=>{const n=parseInt(c.slice(1),16),l=(n>>16)*.299+(n>>8&255)*.587+(n&255)*.114;return l>140};
 const figs=x=>{const f=(x.fotos||[]).filter(Boolean);return f.length?f:x.foto?[x.foto]:[]};
-const msg=()=>'Olá! Vi a vitrine da Nó e Artes e tenho interesse em:\n'+itens.filter(x=>sac.includes(x.id)).map(x=>'• '+x.nome).join('\n')+'\n\nPode me passar o orçamento e o prazo?';
+const msg=()=>'Olá! Vi a vitrine da Nó e Artes e tenho interesse em:\n'+itens.filter(x=>sac.includes(x.id)).map(x=>'• '+x.nome).join('\n')+(obs.trim()?'\n\n'+obs.trim():'')+'\n\nPode me passar o orçamento e o prazo?';
 const igUser=()=>String(loja.instagram||'noeartes.croche').replace(/^@/,'').replace(/[^\w.]/g,'');
 function destino(){const d=String(loja.whatsapp||'').replace(/\D/g,'');if(d.length<10)return null;return 'https://wa.me/'+(d.length<=11?'55'+d:d)+'?text='+encodeURIComponent(msg())}
 function pecas(){
@@ -27,12 +30,23 @@ function pecas(){
     <button class="btn" data-quero="${esc(x.id)}" aria-pressed="${q}">${q?'Escolhida (tirar)':'Quero esta'}</button></div></div></section>`}).join('');
 }
 function medir(){document.querySelectorAll('.fotos>img').forEach(i=>{const f=()=>{if(i.naturalWidth&&!i.dataset.m){i.dataset.m=1;i.closest('.dentro').style.setProperty('--r',(i.naturalWidth/i.naturalHeight).toFixed(4))}};i.complete?f():i.addEventListener('load',f,{once:true})})}
-function barra(){if(pronta)sac=sac.filter(id=>itens.some(x=>x.id===id));const n=sac.length;$('#bar').hidden=!n;$('#bar-t').textContent=n===1?'1 peça escolhida':n+' peças escolhidas';
-  const w=destino(),g=$('#bar-go');g.href=w||'https://ig.me/m/'+igUser();g.textContent=w?'Pedir no WhatsApp':'Pedir no Instagram';$('#ig').href='https://www.instagram.com/'+igUser()}
+const fala=t=>{const a=$('#aviso');a.textContent=t;a.hidden=false;clearTimeout(fala.t);fala.t=setTimeout(()=>a.hidden=true,5000)};
+function lista(){const L=itens.filter(x=>sac.includes(x.id));
+  $('#ls-itens').innerHTML=L.map(x=>{const f=figs(x)[0];return `<li>${f?`<img src="${esc(f)}" alt="">`:'<i></i>'}<div><b>${esc(x.nome)}</b><span>${Number(x.preco)?'A partir de '+brl(x.preco):'Preço sob consulta'}</span></div><button type="button" data-tirar="${esc(x.id)}" aria-label="Tirar ${esc(x.nome)}">Tirar</button></li>`}).join('');
+  $('#ls-vazia').hidden=!!L.length;$('#ls-fim').hidden=!L.length}
+function mudou(){guarda();document.querySelectorAll('[data-quero]').forEach(b=>{const on=sac.includes(b.dataset.quero);b.setAttribute('aria-pressed',on);b.textContent=on?'Escolhida (tirar)':'Quero esta'});barra()}
+function barra(){if(pronta)sac=sac.filter(id=>itens.some(x=>x.id===id));const n=sac.length;$('#bar').hidden=!n;$('#bar-t').textContent=n===1?'Ver 1 peça escolhida':'Ver '+n+' peças escolhidas';lista();
+  const w=destino(),g=$('#bar-go');g.href=w||'https://ig.me/m/'+igUser();const g2=$('#ls-go');g2.href=g.href;g2.textContent=g.textContent=w?'Pedir no WhatsApp':'Pedir no Instagram';$('#ig').href='https://www.instagram.com/'+igUser()}
 document.addEventListener('click',e=>{
   const m=e.target.closest('[data-foto]');if(m){vendo[m.dataset.de]=+m.dataset.foto;const w=m.closest('.fotos');w.querySelector(':scope>img').src=m.querySelector('img').src;w.querySelectorAll('.minis button').forEach(b=>b.setAttribute('aria-current',b===m));return}
-  const q=e.target.closest('[data-quero]');if(q){const id=q.dataset.quero,on=!sac.includes(id);sac=on?[...sac,id]:sac.filter(x=>x!==id);try{localStorage.setItem('noe-sacola',JSON.stringify(sac))}catch(_){}q.setAttribute('aria-pressed',on);q.textContent=on?'Escolhida (tirar)':'Quero esta';barra();return}
-  if(e.target.id==='bar-go'&&!destino()&&navigator.clipboard)navigator.clipboard.writeText(msg()).then(()=>{const a=$('#aviso');a.textContent='Mensagem copiada. É só colar na conversa do Instagram.';a.hidden=false;setTimeout(()=>a.hidden=true,6000)}).catch(()=>{})});
+  const q=e.target.closest('[data-quero]');if(q){const id=q.dataset.quero,on=!sac.includes(id);sac=on?[...sac,id]:sac.filter(x=>x!==id);mudou();return}
+  const t=e.target.closest('[data-tirar]');if(t){sac=sac.filter(x=>x!==t.dataset.tirar);mudou();(($('#ls-itens button'))||$('#ls-vazia button')).focus();return}
+  const D=$('#lista'),ls=e.target.closest('[data-ls]')?.dataset.ls;
+  if(ls==='fechar'||e.target===D)return D.close();
+  if(ls==='todas'){sac=[];mudou();$('#ls-vazia button').focus();return}
+  if(e.target.id==='bar-t'){lista();D.showModal();return}
+  if((e.target.id==='bar-go'||e.target.id==='ls-go')&&!destino()&&navigator.clipboard)navigator.clipboard.writeText(msg()).then(()=>{$('#lista').close();fala('Mensagem copiada. É só colar na conversa do Instagram.')}).catch(()=>{})});
+$('#ls-obs').addEventListener('input',e=>{obs=e.target.value;barra()});
 pecas();medir();barra();
 // Lê a vitrine direto do banco, sem carregar a biblioteca do Firebase (a página abre bem mais leve)
 const API='https://firestore.googleapis.com/v1/projects/'+window.NOE_FIREBASE.projectId+'/databases/(default)/documents';

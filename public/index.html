@@ -35,7 +35,11 @@
 </ol></section>
 </main>
 <footer><div><span>Nó e Artes, crochê sob encomenda em Governador Valadares, MG</span><a href="/atelie" rel="nofollow">Entrar no ateliê</a></div></footer>
-<div class="sacola" id="bar" hidden><span id="bar-t"></span><a class="btn" id="bar-go" target="_blank" rel="noopener">Pedir no WhatsApp</a></div>
+<div class="sacola" id="bar" hidden><button type="button" class="ver" id="bar-t" aria-haspopup="dialog"></button><a class="btn" id="bar-go" target="_blank" rel="noopener">Pedir no WhatsApp</a></div>
+<dialog class="lista" id="lista" aria-labelledby="ls-t"><div class="ls-cab"><h2 id="ls-t">Suas escolhas</h2><button type="button" class="ls-x" data-ls="fechar" aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<ul id="ls-itens"></ul><div id="ls-vazia" hidden><p>Você ainda não escolheu nenhuma peça.</p><button type="button" class="btn" data-ls="fechar">Ver as peças</button></div>
+<div id="ls-fim"><label for="ls-obs">Quer contar mais alguma coisa?</label><textarea id="ls-obs" rows="2" maxlength="400" placeholder="Cor, tamanho, para quando você precisa…"></textarea>
+<a class="btn" id="ls-go" target="_blank" rel="noopener">Pedir no WhatsApp</a><button type="button" class="ls-todas" data-ls="todas">Tirar todas</button></div></dialog>
 <div class="aviso" id="aviso" role="status" hidden></div>
 <script src="/firebase-config.js"></script>
 <script src="/js/vitrine.js"></script>
