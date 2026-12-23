@@ -850,7 +850,7 @@ S.aparelhos=[];
 const APARELHO=(()=>{let i='';try{i=localStorage.getItem('noe-aparelho')||'';if(!/^[a-z0-9]{12,40}$/.test(i)){i=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(36).padStart(2,'0')).join('').slice(0,20);localStorage.setItem('noe-aparelho',i)}}catch(_){i='semmemoria000'}return i})();
 const nomeAparelho=()=>{const u=navigator.userAgentData,tipo=matchMedia('(max-width:900px)').matches?'Celular':'Computador';return tipo+(u&&u.platform?' '+u.platform:'')+(matchMedia('(display-mode:standalone)').matches?' (aplicativo)':'')};
 function registrarAparelho(){
-  try{localStorage.setItem('noe-dona','1')}catch(_){}
+  if(!window.NOE_EXEMPLO)try{localStorage.setItem('noe-dona','1')}catch(_){}
   const r=fs.doc(base()+'/aparelhos/'+APARELHO);let primeiro=true;
   r.onSnapshot(s=>{if(s.metadata.fromCache)return;const d=s.exists?s.data():{};if(d.desconectar){EXTRA_ACT.sair();return}
     if(primeiro){primeiro=false;fire(r.set({nome:nomeAparelho(),desde:d.desde||Date.now(),visto:Date.now()},{merge:true}))}},()=>{});
@@ -1014,6 +1014,8 @@ function telaLogin(modo='entrar',msg='',ok=false){
       if(modo==='nova'){const s=$('#lg-senha').value;if(s.length<10)return diz(ERROS['auth/weak-password']);await A.confirmPasswordReset(codSenha,s);codSenha='';return telaLogin('entrar','Senha trocada. Agora é só entrar.',true)}
       if(modo==='verificar'){const u=A.currentUser;await u.reload();if(!A.currentUser.emailVerified)return diz('Ainda não recebi a confirmação. Toque no link do e-mail primeiro.');await u.getIdToken(true);return abrir(A.currentUser)}
       const m=$('#lg-mail').value.trim().toLowerCase(),s=$('#lg-senha')?.value||'';if(!m)return diz('Escreva o e-mail.');
+      // acesso de teste: abre só o modo de exemplo, com dados inventados; não existe conta no banco
+      if(modo==='entrar'&&m==='teste123'&&s==='teste123')return location.assign('/atelie?exemplo');
       if(modo==='esqueci'){await A.sendPasswordResetEmail(m);return diz('Se houver conta com este e-mail, o link chega em alguns minutos.',true)}
       if(modo==='criar'){if(!await ehDona({email:m}))return diz('Este ateliê é particular: só o e-mail da dona pode criar conta.');if(s.length<10)return diz(ERROS['auth/weak-password']);
         const c=await A.createUserWithEmailAndPassword(m,s);await c.user.sendEmailVerification({url:location.origin+'/atelie'}).catch(()=>{});return}

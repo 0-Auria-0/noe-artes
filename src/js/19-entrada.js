@@ -33,6 +33,8 @@ function telaLogin(modo='entrar',msg='',ok=false){
       if(modo==='nova'){const s=$('#lg-senha').value;if(s.length<10)return diz(ERROS['auth/weak-password']);await A.confirmPasswordReset(codSenha,s);codSenha='';return telaLogin('entrar','Senha trocada. Agora é só entrar.',true)}
       if(modo==='verificar'){const u=A.currentUser;await u.reload();if(!A.currentUser.emailVerified)return diz('Ainda não recebi a confirmação. Toque no link do e-mail primeiro.');await u.getIdToken(true);return abrir(A.currentUser)}
       const m=$('#lg-mail').value.trim().toLowerCase(),s=$('#lg-senha')?.value||'';if(!m)return diz('Escreva o e-mail.');
+      // acesso de teste: abre só o modo de exemplo, com dados inventados; não existe conta no banco
+      if(modo==='entrar'&&m==='teste123'&&s==='teste123')return location.assign('/atelie?exemplo');
       if(modo==='esqueci'){await A.sendPasswordResetEmail(m);return diz('Se houver conta com este e-mail, o link chega em alguns minutos.',true)}
       if(modo==='criar'){if(!await ehDona({email:m}))return diz('Este ateliê é particular: só o e-mail da dona pode criar conta.');if(s.length<10)return diz(ERROS['auth/weak-password']);
         const c=await A.createUserWithEmailAndPassword(m,s);await c.user.sendEmailVerification({url:location.origin+'/atelie'}).catch(()=>{});return}
