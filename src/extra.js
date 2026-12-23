@@ -77,7 +77,7 @@ async function importar(file){
   catch(e){diz('Não consegui importar: '+(e&&e.message||'arquivo inválido'))}
 }
 const convite=()=>{let n;try{n=localStorage.getItem('noe-sem-app')}catch(_){}return instalarEvt&&!n?`<div class="panel" style="margin-bottom:26px"><h2>Nó e Artes como aplicativo</h2><p style="margin:6px 0 14px">Fica com ícone na tela inicial e abre sem internet.</p><div class="row"><button class="btn gold" data-act="instalar">Instalar</button><button class="btn ghost" data-act="semApp">Agora não</button></div></div>`:''};
-const boasVindas=()=>!ehDona({email:quem?.email})||cfg.semAviso||S.pedidos.length||S.receitas.length||S.tendencias.length?'':`<div class="panel" style="margin-bottom:26px"><h2>Traga seus dados do sistema antigo</h2><p style="margin:6px 0 14px">Escolha o arquivo <b>noeartes-dados.json</b> que o assistente te mandou. Seus pedidos, receitas e tendências aparecem aqui na hora.</p><label class="btn gold" style="cursor:pointer;display:inline-flex">Escolher arquivo<input id="imp-file" type="file" accept=".json,application/json" hidden></label> <button class="btn ghost" data-act="semAviso">Não preciso importar</button><p class="note" style="margin-top:10px">Só você vê este aviso.</p><p class="note" id="imp-msg">${esc(impMsg)}</p></div>`;
+const boasVindas=()=>!ehDona({email:quem?.email})||cfg.semAviso||S.pedidos.length||S.receitas.length?'':`<div class="panel" style="margin-bottom:26px"><h2>Traga seus dados do sistema antigo</h2><p style="margin:6px 0 14px">Escolha o arquivo <b>noeartes-dados.json</b> que o assistente te mandou. Seus pedidos, receitas e tendências aparecem aqui na hora.</p><label class="btn gold" style="cursor:pointer;display:inline-flex">Escolher arquivo<input id="imp-file" type="file" accept=".json,application/json" hidden></label> <button class="btn ghost" data-act="semAviso">Não preciso importar</button><p class="note" style="margin-top:10px">Só você vê este aviso.</p><p class="note" id="imp-msg">${esc(impMsg)}</p></div>`;
 
 // ---- Vitrine (gestão)
 const TXT_LOJA='Bolsas, acessórios e peças para a casa, feitos um a um em Governador Valadares. Escolha o que gostou e me chame para combinar cor, tamanho e prazo.';
@@ -129,12 +129,27 @@ function EXTRA_CHANGE(t){
 }
 
 // Tendências novas do agente semanal: arquivo público que entra no ateliê sozinho
+// Uma vez por dia: apaga fotos enviadas que nenhum pedido, receita ou peça usa mais (com 2 dias de folga)
+const LIDAS=new Set();S.fotos=[];
+function limparFotos(){
+  if(!['pedidos','receitas','recfotos','tendencias','modelos','vitrine','fotos'].every(c=>LIDAS.has(c)))return;
+  const hoje=iso(today());if(cfg.limpezaEm===hoje)return;
+  const usado=JSON.stringify([S.pedidos,S.receitas,S.recfotos,S.tendencias,S.modelos,S.vitrine]);
+  for(const f of S.fotos)if(f.criado&&Date.now()-f.criado>2*864e5&&!usado.includes(f.id)){delete FOTOS_UP[f.id];fire(fs.doc(base()+'/fotos/'+f.id).delete())}
+  for(const r of S.recfotos)if(!(r.ids||[]).length)fire(fs.doc(base()+'/recfotos/'+r.id).delete());
+  cfg={...cfg,limpezaEm:hoje};fire(fs.doc(base()+'/config/geral').set({limpezaEm:hoje},{merge:true}));
+}
 async function buscarNovidades(){
-  try{const r=await fetch(window.NOE_NOVIDADES,{cache:'no-store'});if(!r.ok)return;const j=await r.json(),vistas=new Set(cfg.tendVistas||[]);
-    const novas=(j.tendencias||[]).filter(t=>t&&/^[\w-]{1,80}$/.test(t.id)&&!vistas.has(t.id)&&!S.tendencias.some(x=>x.id===t.id));if(!novas.length)return;
-    for(const {id,...t} of novas)fire(fs.doc(base()+'/tendencias/'+id).set({...t,status:'nova'}));
-    fire(fs.doc(base()+'/config/geral').set({tendVistas:[...vistas,...novas.map(t=>t.id)].slice(-300)},{merge:true}));
-    fire(fs.doc(base()+'/config/tendencias').set({atualizadoEm:j.atualizadoEm||Date.now(),buscas:j.buscas||[],fontes:j.fontes||[]}))}catch(_){}
+  const vistas=new Set(cfg.tendVistas||[]),dia=864e5,doc=id=>fs.doc(base()+'/tendencias/'+id);let mudou=false;
+  // limpeza: sai o que foi descartado e a novidade que passou de 28 dias sem "Quero fazer"
+  const comFoto=id=>S.recfotos.some(r=>r.id==='t-'+id&&(r.ids||[]).length);
+  for(const t of S.tendencias)if(!comFoto(t.id)&&(t.status==='nao'||((t.status||'nova')==='nova'&&t.criado&&Date.now()-t.criado>28*dia))){vistas.add(t.id);mudou=true;fire(doc(t.id).delete())}
+  try{const r=await fetch(window.NOE_NOVIDADES,{cache:'no-store'});if(r.ok){const j=await r.json();
+    for(const {id,status,...t} of j.tendencias||[]){if(!/^[\w-]{1,80}$/.test(id||''))continue;const x=S.tendencias.find(y=>y.id===id);
+      if(x){if((t.revisadaEm||0)>(x.revisadaEm||0)&&!vistas.has(id))fire(doc(id).update(t));continue}
+      if(vistas.has(id)||(t.criado&&Date.now()-t.criado>28*dia))continue;vistas.add(id);mudou=true;fire(doc(id).set({...t,status:'nova'}))}
+    if(j.atualizadoEm&&j.atualizadoEm!==tInfo.atualizadoEm)fire(fs.doc(base()+'/config/tendencias').set({atualizadoEm:j.atualizadoEm,buscas:j.buscas||[],fontes:j.fontes||[]}))}}catch(_){}
+  if(mudou)fire(fs.doc(base()+'/config/geral').set({tendVistas:[...vistas].slice(-400)},{merge:true}));
 }
 
 // ---- Entrada
@@ -191,13 +206,13 @@ function abrir(u){
   const erro=err=>{clearTimeout(timer);$('#app').innerHTML='<div class="empty"><b>Não consegui abrir os pedidos</b>'+esc(err.code)+'</div>'};
   db.doc('config/geral').onSnapshot(s=>{cfg={...DEF,...(s.exists?s.data():{})};rr()},()=>{});
   db.doc('config/tendencias').onSnapshot(s=>{tInfo=s.exists?s.data():{};rr()},()=>{});
-  for(const c of ['clientes','materiais','despesas','modelos','receitas','recfotos'])col(c).onSnapshot(s=>{S[c]=s.docs.map(d=>({id:d.id,...d.data()}));rr()},()=>{});
-  let leu=false;col('tendencias').onSnapshot(s=>{S.tendencias=s.docs.map(d=>({id:d.id,...d.data()}));if(!leu&&!s.metadata.fromCache){leu=true;setTimeout(buscarNovidades,1500)}rr()},()=>{});
-  fs.collection(base()+'/fotos').onSnapshot(s=>{s.docs.forEach(d=>{FOTOS_UP[d.id]=d.data().data});rr()},()=>{});
-  let semeou=false;vitCol().onSnapshot(s=>{S.vitrine=s.docs.map(d=>({id:d.id,...d.data()}));
+  for(const c of ['clientes','materiais','despesas','modelos','receitas','recfotos'])col(c).onSnapshot(s=>{S[c]=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache)LIDAS.add(c);rr()},()=>{});
+  let leu=false;col('tendencias').onSnapshot(s=>{S.tendencias=s.docs.map(d=>({id:d.id,...d.data()}));if(!leu&&!s.metadata.fromCache){leu=true;setTimeout(buscarNovidades,1500);setTimeout(limparFotos,9000)}if(!s.metadata.fromCache)LIDAS.add('tendencias');rr()},()=>{});
+  fs.collection(base()+'/fotos').onSnapshot(s=>{S.fotos=s.docs.map(d=>{const x=d.data();FOTOS_UP[d.id]=x.data;return{id:d.id,criado:x.criado}});if(!s.metadata.fromCache)LIDAS.add('fotos');rr()},()=>{});
+  let semeou=false;vitCol().onSnapshot(s=>{S.vitrine=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache)LIDAS.add('vitrine');
     if(!semeou&&!s.metadata.fromCache){semeou=true;if(s.empty)fs.doc('loja/info').get().then(l=>{if(!l.exists){semearVitrine();fire(fs.doc('loja/info').set({whatsapp:'',instagram:'@noeartes.croche',texto:TXT_LOJA}))}}).catch(()=>{})}rr()},()=>{});
   fs.doc('loja/info').onSnapshot(s=>{S.loja=s.exists?s.data():{};rr()},()=>{});
-  col('pedidos').onSnapshot(s=>{clearTimeout(timer);loaded=true;S.pedidos=s.docs.map(d=>({id:d.id,...d.data()}));if(!quiet())render()},erro);
+  col('pedidos').onSnapshot(s=>{clearTimeout(timer);loaded=true;S.pedidos=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache)LIDAS.add('pedidos');if(!quiet())render()},erro);
 }
 (async()=>{
   render();

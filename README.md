@@ -8,3 +8,7 @@ Vitrine pública e sistema de gestão do ateliê de crochê Nó e Artes.
 - Publicar: `firebase deploy`
 - Conferir a proporção das telas: `python revisao/revisar.py`
 - Ver sem login, com dados inventados: `/atelie?exemplo`
+
+## Tendências da semana
+
+O agente grava em `novidades/tendencias.json` e `novidades/img/`. O ateliê lê esse arquivo quando a dona abre, acrescenta o que é novo e faz a limpeza do banco.
