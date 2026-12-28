@@ -90,7 +90,7 @@ function render(){
   let v=(location.hash||'#painel').slice(1);if(v==='receita'&&!recItem(selRec))v='receitas';if(!VIEWS[v]||(v==='pedido'&&!S.pedidos.find(p=>p.id===sel)))v=v==='pedido'?'pedidos':'painel';
   nav(v);clearInterval(ticker);
   if(!loaded){$('#app').innerHTML='<div class="empty">Abrindo o ateliê…</div>';return}
-  VIEWS[v]();justificar();if(v==='painel'){const w=convite()+avisoCopia()+boasVindas();if(w)$('#app .top')?$('#app .top').insertAdjacentHTML('afterend',w):$('#app').insertAdjacentHTML('afterbegin',w)}const sn=subnav(v);if(sn){const t=$('#app .top');if(t)t.insertAdjacentHTML('afterend',sn)}
+  VIEWS[v]();justificar();montarPdf();if(v==='painel'){const w=convite()+avisoCopia()+boasVindas();if(w)$('#app .top')?$('#app .top').insertAdjacentHTML('afterend',w):$('#app').insertAdjacentHTML('afterbegin',w)}const sn=subnav(v);if(sn){const t=$('#app .top');if(t)t.insertAdjacentHTML('afterend',sn)}
 }
 const top=(t,s,btn=true)=>`<div class="top"><div><h1>${t}</h1>${s?`<p>${s}</p>`:''}</div>${btn===true?`<button class="btn gold" data-act="novo">${ic('plus')}Novo pedido</button>`:btn||''}</div>`;
 
@@ -98,12 +98,12 @@ const top=(t,s,btn=true)=>`<div class="top"><div><h1>${t}</h1>${s?`<p>${s}</p>`:
 // ===== 03-painel.js
 function bench(p,full){
   if(!p)return `<div class="bench"><svg class="wm"><use href="#logo"/></svg><div class="m">Na bancada</div><h2>Nenhuma peça em produção</h2><p class="m" style="margin:6px 0 0;max-width:340px">Quando uma encomenda entrar na fila, ela aparece aqui com o cronômetro.</p><div class="acts"><button class="btn gold" data-act="novo">${ic('plus')}Novo pedido</button></div></div>`;
-  const f=horasFeitas(p),e=num(p.horasEst),pc=e?Math.min(100,f/e*100):0;
+  const gp=guiaDe(p),f=horasFeitas(p),e=num(p.horasEst),pc=e?Math.min(100,f/e*100):0;
   return `<div class="bench"><svg class="wm"><use href="#logo"/></svg><div class="row" style="justify-content:space-between;position:relative"><span class="m">Na bancada</span>${badge(p.status)}</div>
   <h2>${esc(p.peca||'Peça sem nome')}</h2><div class="m">${esc(p.cliente||'')}${entregaDe(p)?' · entrega '+esc(dshort(entregaDe(p))):''}</div>
   <div class="clock ${p.timerStart?'ticking':''}" id="clock">${hm(f)}</div><div class="m" style="margin-bottom:8px">${e?`de ${hm(e)} estimadas · ${Math.round(pc)}%`:'Estime as horas na ficha para ver o progresso'}</div><div class="bar"><i id="barfill" style="width:${pc}%"></i></div>${agoraHtml(p)}
   <div class="acts"><button class="btn gold" data-act="timer" data-id="${esc(p.id)}">${ic(p.timerStart?'pause':'play')}${p.timerStart?'Pausar':'Crochetar agora'}</button>
-  <div class="rc"><button data-act="carr" data-d="-1" data-id="${esc(p.id)}" aria-label="Carreira anterior">−</button><span>${(()=>{const L=passos(p.receita).length;return L?`Passo ${Math.min(num(p.carreira)+1,L)} de ${L}`:`Carreira ${num(p.carreira)}`})()}</span><button data-act="carr" data-d="1" data-id="${esc(p.id)}" aria-label="Próxima carreira">+</button></div>
+  <div class="rc"><button data-act="${gp?'gCarrP':'carr'}" data-d="-1" data-id="${esc(p.id)}" aria-label="Carreira anterior">−</button><span>${gp?`Carreira ${Math.min(feitasPdf(p,gp)+1,gp.guia.total)} de ${esc(gp.guia.total)}`:(()=>{const L=passos(p.receita).length;return L?`Passo ${Math.min(num(p.carreira)+1,L)} de ${L}`:`Carreira ${num(p.carreira)}`})()}</span><button data-act="${gp?'gCarrP':'carr'}" data-d="1" data-id="${esc(p.id)}" aria-label="Próxima carreira">+</button></div>
   ${full?'':`<button class="btn ghost" data-act="abrir" data-id="${esc(p.id)}">Abrir ficha</button>`}</div></div>`;
 }
 function tick(p){if(p&&p.timerStart)ticker=setInterval(()=>{checaPausa(p);const c=$('#clock');if(c)c.textContent=hm(horasFeitas(p));const b=$('#barfill'),e=num(p.horasEst);if(b&&e)b.style.width=Math.min(100,horasFeitas(p)/e*100)+'%'},1000)}
@@ -182,8 +182,8 @@ function vPedido(){
   if(tab==='mensagens')b=`<div class="panel" style="margin-bottom:16px"><h2>Resumo para a cliente aprovar</h2><p class="note" style="margin-top:0">Mande para a cliente aprovar. O sinal só é cobrado depois do “ok”.</p><div class="out">${esc(resumo(p,pr))}</div>
    <div class="row" style="margin-top:12px"><button class="btn" data-act="copiar">${ic('copy')}Copiar resumo</button>${wa(p.contato)?`<a class="btn ghost" href="${esc(wa(p.contato))}" target="_blank" rel="noopener">${ic('chat')}Abrir WhatsApp</a>`:''}<label class="chk"><input type="checkbox" data-f="clienteAprovou" ${p.clienteAprovou?'checked':''}> A cliente aprovou</label></div></div>`;
   if(tab==='mensagens')b+=tabMensagens(p);
-  if(tab==='receita')b=passosLista(p)+`<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="note" style="margin:0;max-width:420px">Montada pelo assistente a partir da ficha${cfg.amostraPontos?' e da sua amostra':''}, com metragem e contagem por carreira.</p><div class="row"><button class="btn gold" data-act="receita" ${sample?'':'disabled'}>${ic('spark')}${p.receita?'Refazer':'Montar receita'}</button>${p.receita?`<button class="btn ghost" data-act="copiarRec">${ic('copy')}Copiar</button><button class="btn ghost" data-act="salvarModelo">Salvar como modelo</button>`:''}</div></div>
-   <div class="out ${p.receita?'':'hide'}" id="rec">${esc(p.receita)}</div>${p.receita?'':'<div class="empty" id="rec-empty"><b>Nenhuma receita ainda</b>O assistente monta a receita a partir da ficha.</div>'}`;
+  if(tab==='receita')b=anexosHtml('pedidos',p)+passosLista(p)+`<div class="row" style="justify-content:space-between;margin-bottom:12px"><p class="note" style="margin:0;max-width:420px">Montada pelo assistente a partir da ficha${cfg.amostraPontos?' e da sua amostra':''}, com metragem e contagem por carreira.</p><div class="row"><button class="btn gold" data-act="receita" ${sample?'':'disabled'}>${ic('spark')}${p.receita?'Refazer':'Montar receita'}</button>${p.receita?`<button class="btn ghost" data-act="copiarRec">${ic('copy')}Copiar</button><button class="btn ghost" data-act="salvarModelo">Salvar como modelo</button>`:''}</div></div>
+   <div class="out ${p.receita?'':'hide'}" id="rec">${esc(p.receita)}</div>${p.receita||pdfsDe(p).length||linksDe(p).length?'':'<div class="empty" id="rec-empty"><b>Nenhuma receita ainda</b>Adicione um PDF ou um link, use uma receita guardada ou peça ao assistente.</div>'}`;
   if(tab==='mudanca')b=`<p class="note" style="margin-top:0">Cole o pedido da cliente ou anexe o print. O assistente mostra o que muda na ficha, na receita, no preço e no prazo.</p><textarea id="m-txt" placeholder="Ex.: ela quer trocar o zíper por ímã e deixar a alça mais comprida"></textarea>
    <div class="row" style="margin-top:10px"><label class="btn ghost">${ic('img')}Anexar print<input id="m-img" type="file" accept="image/*" multiple ${imgOk?'':'disabled'} hidden></label><span class="note" id="m-n"></span><button class="btn gold" data-act="mudanca" ${sample?'':'disabled'}>${ic('spark')}Analisar mudança</button></div>
    <div class="out ${p.ultimaMudanca?'':'hide'}" id="mud" style="margin-top:14px">${esc(p.ultimaMudanca)}</div>`;
@@ -353,7 +353,7 @@ function biblioteca(){
   const L=[];
   for(const t of S.tendencias)if(t.receita)L.push({key:'t-'+t.id,src:'tend',id:t.id,titulo:t.titulo,categoria:catDe(t.categoria),nivel:t.nivel,horas:t.horas,material:t.material,receita:t.receita,cores:t.cores,fonte:t.fonte,fonteUrl:t.fonteUrl,resumo:t.resumo,status:t.status});
   for(const m of S.modelos)if(m.receita)L.push({key:'m-'+m.id,src:'modelo',id:m.id,titulo:m.nome,categoria:m.categoria||catDe(m.nome+' '+(m.descricao||'')),nivel:m.nivel,horas:m.horas,material:m.material,receita:m.receita,resumo:m.descricao,cores:m.cores});
-  for(const r of S.receitas)L.push({key:'r-'+r.id,src:'rec',id:r.id,foto:r.foto,titulo:r.titulo,categoria:r.categoria,nivel:r.nivel,horas:r.horas,material:r.material,receita:r.receita||'',resumo:r.resumo,cores:r.cores,fonte:r.fonte,fonteUrl:r.fonteUrl});
+  for(const r of S.receitas)L.push({key:'r-'+r.id,src:'rec',id:r.id,foto:r.foto,titulo:r.titulo,categoria:r.categoria,nivel:r.nivel,horas:r.horas,material:r.material,receita:r.receita||'',resumo:r.resumo,cores:r.cores,fonte:r.fonte,fonteUrl:r.fonteUrl,doc:r,capa:(pdfsDe(r).find(f=>/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(f.capa||''))||{}).capa,anexos:(pdfsDe(r).length?' · PDF':'')+(linksDe(r).length?' · link':'')});
   for(const x of L){const f=S.recfotos.find(d=>d.id===x.key);x.fotos=(f&&Array.isArray(f.ids))?f.ids.filter(i=>/^[\w-]+$/.test(i)):[];x.cores=(Array.isArray(x.cores)?x.cores:[]).filter(c=>HEXR.test(c))}
   return L;
 }
@@ -433,6 +433,7 @@ function thumb(x){
   if(!x.fotos.length&&urlFoto(x.foto))return `<img src="${urlFoto(x.foto)}" alt="Imagem ilustrativa de ${esc(x.titulo)}" loading="lazy">`;
   const il=x.key&&x.key.startsWith('t-')&&fotoT(S.tendencias.find(t=>t.id===x.key.slice(2))||{id:x.key.slice(2)});if(!x.fotos.length&&il)return `<img src="${il}" alt="Imagem ilustrativa de ${esc(x.titulo)}" loading="lazy">`;
   if(x.fotos.length)return `<img src="${esc(fotoSrc(x.fotos[0]))}" alt="Foto de ${esc(x.titulo)}" loading="lazy">`;
+  if(x.capa)return `<img class="capapdf" src="${x.capa}" alt="Gráfico de ${esc(x.titulo)}">`;
   return grafico(x,true)||`<svg viewBox="0 0 120 120" class="chartsvg mini"><circle cx="60" cy="60" r="40" style="fill:${/^#[0-9a-f]{3,8}$/i.test((x.cores||[])[0]||'')?x.cores[0]:'var(--sol)'}"/><g fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="4" stroke-linecap="round"><path d="M24 50c20 4 40 20 48 46M22 66c16 2 32 14 36 32M38 26c22 10 40 30 44 56"/></g></svg>`;
 }
 const nivelTag=n=>n?`<span class="ntag" style="--nc:var(${NCOR[n]||'--azul'})">${esc(n)}</span>`:'';
@@ -444,8 +445,8 @@ function vReceitas(){
   `<div class="rsearch"><div class="search big">${ic('search')}<input id="rq" type="search" placeholder="Procure uma receita: bolsa, bucket, flor, granny…" value="${esc(rq)}" aria-label="Procurar receita"></div>
    <div class="chips">${['',...RCATS].map(c=>`<button class="chip ${rcat===c?'on':''}" data-rcat="${esc(c)}">${c||'Todas'}</button>`).join('')}</div>
    <div class="row" style="gap:6px">${['',...NIVEIS].map(n=>`<button class="chip lv ${rniv===n?'on':''}" data-rniv="${esc(n)}" ${n?`style="--nc:var(${NCOR[n]})"`:''}>${n||'Qualquer nível'}</button>`).join('')}</div></div>
-  <div class="web"><b>Procurar ${q?`“${esc(rq.trim())}”`:'também'} na internet</b><div class="row">${SITES.map(([n,f])=>`<a class="btn ghost sm" href="${esc(f(rq.trim()||'receita de crochê'))}" target="_blank" rel="noopener">${ic('search')}${esc(n)}</a>`).join('')}</div><span class="note">Abre a busca no site, em outra aba. Achou uma receita boa? Use “Nova receita” para guardar aqui do seu jeito.</span></div>
-  ${l.length?`<div class="rgrid">${l.map(x=>`<article class="rcard" data-act="abrirRec" data-key="${esc(x.key)}" tabindex="0" style="--tc:${corViva(x.cores)}"><div class="th">${thumb(x)}</div><div class="rb"><div class="row" style="gap:6px">${nivelTag(x.nivel)}${x.categoria?`<span class="tag">${esc(x.categoria)}</span>`:''}</div><h3>${esc(x.titulo)}</h3><div class="note">${num(x.horas)?'~'+esc(x.horas)+' h · ':''}${x.src==='tend'?'Em alta':x.src==='modelo'?'Seu modelo':'Sua receita'}${x.fotos.length?' · '+x.fotos.length+' foto(s)':''}</div></div></article>`).join('')}</div>`:`<div class="panel empty"><b>Nenhuma receita encontrada</b>Tente outra palavra, procure nos sites acima ou crie uma nova receita.</div>`}`;
+  <div class="web"><b>Procurar ${q?`“${esc(rq.trim())}”`:'também'} na internet</b><div class="row">${SITES.map(([n,f])=>`<a class="btn ghost sm" href="${esc(f(rq.trim()||'receita de crochê'))}" target="_blank" rel="noopener">${ic('search')}${esc(n)}</a>`).join('')}</div><span class="note">Abre a busca no site, em outra aba. Achou uma receita boa? Use “Nova receita” para guardar o texto, o PDF ou o link.</span><div class="row"><a class="btn ghost sm" href="https://www.stitchfiddle.com" target="_blank" rel="noopener">${ic('chart')}Desenhar gráfico no Stitch Fiddle</a></div></div>
+  ${l.length?`<div class="rgrid">${l.map(x=>`<article class="rcard" data-act="abrirRec" data-key="${esc(x.key)}" tabindex="0" style="--tc:${corViva(x.cores)}"><div class="th">${thumb(x)}</div><div class="rb"><div class="row" style="gap:6px">${nivelTag(x.nivel)}${x.categoria?`<span class="tag">${esc(x.categoria)}</span>`:''}</div><h3>${esc(x.titulo)}</h3><div class="note">${num(x.horas)?'~'+esc(x.horas)+' h · ':''}${x.src==='tend'?'Em alta':x.src==='modelo'?'Seu modelo':'Sua receita'}${x.fotos.length?' · '+x.fotos.length+' foto(s)':''}${x.anexos||''}</div></div></article>`).join('')}</div>`:`<div class="panel empty"><b>Nenhuma receita encontrada</b>Tente outra palavra, procure nos sites acima ou crie uma nova receita.</div>`}`;
 }
 function fmtReceita(t){
   return String(t||'').split('\n').map(l=>{const e=esc(l.trim()).replace(/\((\d+)(\s*(?:grupos|p[ée]talas|pontos))?\)/g,'<span class="cnt">$1$2</span>');
@@ -454,26 +455,30 @@ function fmtReceita(t){
 }
 function vReceita(){
   const x=recItem(selRec),c=lerReceita(x.receita),svg=grafico(x,false),mats=c.linhas.filter(l=>/^(materiais|medida|n[íi]vel)/i.test(l));
-  const T=[['passos','Passo a passo'],['grafico','Gráfico'],['fotos',`Fotos${x.fotos.length?' ('+x.fotos.length+')':''}`]];
+  const an=x.src==='rec'?pdfsDe(x.doc).length+linksDe(x.doc).length:0;if(recTab==='anexos'&&x.src!=='rec')recTab='passos';
+  const T=[['passos','Passo a passo'],...(x.src==='rec'?[['anexos','PDF e links'+(an?' ('+an+')':'')]]:[]),['grafico','Gráfico'],['fotos',`Fotos${x.fotos.length?' ('+x.fotos.length+')':''}`]];
   let b='';
-  if(recTab==='passos')b=`<div class="receita">${fmtReceita(x.receita)}</div>`;
+  if(recTab==='passos')b=x.receita?`<div class="receita">${fmtReceita(x.receita)}</div>`:'<div class="empty"><b>Sem receita escrita</b>Esta receita está na aba “PDF e links”.</div>';
+  if(recTab==='anexos')b=anexosHtml('receitas',x.doc)+(an?'':'<div class="empty"><b>Nenhum PDF ou link ainda</b>Guarde aqui o gráfico que você baixou ou o endereço da receita.</div>');
   if(recTab==='grafico')b=svg?`<p class="note" style="margin-top:0">Gráfico desenhado a partir da contagem de cada carreira desta receita. Leia do centro para fora; embaixo, cada carreira com o total de pontos.</p><div class="chartbox">${svg}</div>${LEGENDA}<div class="rings">${c.rings.map((r,i)=>`<span><b>${r.span>1&&r.ate?`${r.de}–${r.ate}`:(r.de||i+1)}</b>${r.n}${r.tipo==='petal'?' pétalas':c.shape==='square'||c.shape==='tri'?' grupos':' pts'}</span>`).join('')}</div>${c.rounds.length>c.rings.reduce((s,r)=>s+1,0)?`<p class="note">O gráfico mostra a base. ${esc(c.parts.filter(p=>p.n).map(p=>p.nome+' ('+p.n+' pontos)').join(' · '))}</p>`:''}`:`<div class="empty"><b>Sem gráfico para esta receita</b>Ela não traz a contagem de pontos de cada carreira. Use “Adaptar com o assistente” para gerar uma versão com contagem, e o gráfico aparece.</div>`;
   if(recTab==='fotos')b=`<p class="note" style="margin-top:0">Fotos das peças que você fez com esta receita. Elas aparecem na capa da receita.</p><div class="just" data-alvo="240">${x.fotos.map(id=>`<figure><img src="${esc(fotoSrc(id))}" alt="Foto de ${esc(x.titulo)}"><button class="btn danger sm" data-act="delFoto" data-fid="${esc(id)}">Remover</button></figure>`).join('')}</div>${assets?`<label class="drop" style="margin-top:12px">${ic('img')}<br>Adicionar fotos da peça<input id="rec-foto" type="file" accept="image/*" multiple></label>`:'<p class="note">Para adicionar fotos, abra o site pelo assistente com sua conta.</p>'}`;
   const pr=preco({horasEst:x.horas,material:x.material});
   $('#app').innerHTML=`<div class="top"><div><a href="#receitas" class="note" style="display:inline-flex;align-items:center;gap:2px;text-decoration:none;margin-bottom:8px">${ic('back')}Receitas</a><h1>${esc(x.titulo)}</h1><div class="row" style="gap:6px;margin-top:8px">${nivelTag(x.nivel)}${x.categoria?`<span class="tag">${esc(x.categoria)}</span>`:''}${num(x.horas)?`<span class="tag">~${esc(x.horas)} h</span>`:''}${/^https:\/\//.test(x.fonteUrl||'')?`<a class="tag" href="${esc(x.fonteUrl)}" target="_blank" rel="noopener">Fonte: ${esc(x.fonte||'link')}</a>`:''}</div></div></div>
   <div class="det"><div class="panel"><div class="tabs">${T.map(([k,l])=>`<button data-rtab="${k}" class="${recTab===k?'on':''}">${l}</button>`).join('')}</div>${b}</div>
   <div class="aside2"><div class="panel recside"><div class="th big">${thumb(x)}</div>${x.resumo?`<p style="margin:12px 0 0">${esc(x.resumo)}</p>`:''}<p class="note" style="margin:12px 0 6px">Ver fotos reais de peças assim</p><div class="row" style="gap:6px">${fotosLinks(x.titulo)}</div>${(()=>{const tt=(x.key||"").startsWith("t-")?S.tendencias.find(t=>t.id===x.key.slice(2)):(x.key||"").startsWith("r-")?S.receitas.find(r=>r.id===x.key.slice(2)):null;return (tt?fontesHtml(tt,true):"")+videosHtml(tt||{titulo:x.titulo},true)})()}</div>
-   <div class="panel"><h2>Como é feita</h2><div class="lst">${c.parts.length?c.parts.map((p,i)=>`<div class="r"><div class="row" style="gap:10px;flex-wrap:nowrap"><span class="pn" style="--nc:var(${['--rosa','--tang','--sol','--menta','--azul','--lilas'][i%6]})">${i+1}</span><b style="font-weight:500">${esc(p.nome)}</b></div>${p.n?`<small>${p.n} pts</small>`:''}</div>`).join(''):'<div class="note">Passo a passo único.</div>'}</div>${mats.length?`<div class="mats">${mats.map(m=>`<p>${esc(m)}</p>`).join('')}</div>`:''}</div>
+   ${x.receita?`<div class="panel"><h2>Como é feita</h2><div class="lst">${c.parts.length?c.parts.map((p,i)=>`<div class="r"><div class="row" style="gap:10px;flex-wrap:nowrap"><span class="pn" style="--nc:var(${['--rosa','--tang','--sol','--menta','--azul','--lilas'][i%6]})">${i+1}</span><b style="font-weight:500">${esc(p.nome)}</b></div>${p.n?`<small>${p.n} pts</small>`:''}</div>`).join(''):'<div class="note">Passo a passo único.</div>'}</div>${mats.length?`<div class="mats">${mats.map(m=>`<p>${esc(m)}</p>`).join('')}</div>`:''}</div>`:''}
    <div class="panel"><small class="note">Preço sugerido com seus valores</small><div class="big">${brl(pr.total)}</div>
-    <div style="display:grid;gap:8px;margin-top:12px">${x.src==='tend'&&x.status!=='quero'?`<button class="btn gold" data-act="quero" data-id="${esc(x.id)}">Quero fazer</button>`:''}<button class="btn" data-act="recPedido">Criar pedido</button><button class="btn ghost" data-act="recAdaptar" ${sample?'':'disabled'}>${ic('spark')}Adaptar com o assistente</button>${x.src==='rec'?`<button class="btn danger sm" data-act="delReceita">Apagar receita</button>`:''}</div>
+    <div style="display:grid;gap:8px;margin-top:12px">${x.src==='tend'&&x.status!=='quero'?`<button class="btn gold" data-act="quero" data-id="${esc(x.id)}">Quero fazer</button>`:''}<button class="btn" data-act="recPedido">Criar pedido</button><button class="btn ghost" data-act="recAdaptar" ${sample&&x.receita?'':'disabled'}>${ic('spark')}Adaptar com o assistente</button>${x.src==='rec'?`<button class="btn danger sm" data-act="delReceita">Apagar receita</button>`:''}</div>
     <div class="out hide" id="rec-ad" style="margin-top:12px"></div>
     <p class="note" style="margin:12px 0 4px">Procurar parecidas</p><div class="row" style="gap:6px">${SITES.map(([n,f])=>`<a class="btn ghost sm" href="${esc(f(x.titulo))}" target="_blank" rel="noopener">${esc(n)}</a>`).join('')}</div></div></div></div>`;
 }
-function mNovaReceita(){
+function mNovaReceita(){nrPdf=null;
   modal(`<div class="ph"><h2>Nova receita</h2><button class="btn ghost icon" data-act="fechar" aria-label="Fechar">${ic('x')}</button></div>
   <div class="form"><label class="full">Nome<input id="nr-t" placeholder="Bolsa saco listrada"></label><label>Categoria<select id="nr-c">${RCATS.map(c=>`<option>${c}</option>`).join('')}</select></label><label>Nível<select id="nr-n">${NIVEIS.map(n=>`<option>${n}</option>`).join('')}</select></label>
   <label>Horas<input id="nr-h" type="number" inputmode="decimal"></label><label>Material (R$)<input id="nr-m" type="number" inputmode="decimal"></label>
-  <label class="full">Descreva a peça para o assistente escrever a receita, ou cole a sua receita abaixo<input id="nr-d" placeholder="Ex.: bolsa saco de fio náutico 3 mm, 25 cm, listras rosa e cru, alça de corrente"></label>
+  <label class="drop full">${ic('book')}<br><b>Receita em PDF</b><br><span id="nr-pdfn">Toque para escolher o PDF</span><input id="nr-pdf" type="file" accept="application/pdf,.pdf"></label>
+  <label class="full">Link da receita ou do gráfico<input id="nr-l" type="url" inputmode="url" placeholder="Cole o link do Stitch Fiddle ou de outro site"></label>
+  <label class="full">Descreva a peça para o assistente escrever a receita, ou cole a sua receita abaixo (opcional)<input id="nr-d" placeholder="Ex.: bolsa saco de fio náutico 3 mm, 25 cm, listras rosa e cru, alça de corrente"></label>
   <div class="full row"><button class="btn ghost" data-act="nrAssistente" ${sample?'':'disabled'}>${ic('spark')}Escrever com o assistente</button><span class="note">Escreva cada carreira com a contagem entre parênteses, como (60), para o gráfico aparecer.</span></div>
   <label class="full">Receita<textarea id="nr-r" style="min-height:220px" placeholder="Fundo&#10;1. Anel mágico com 6 pb. (6)&#10;2. Aumento em todos os pontos. (12)"></textarea></label></div>
   <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" data-act="nrSalvar">Salvar receita</button></div>`);
@@ -482,13 +487,14 @@ const PROMPT_REC=d=>`${BASE}\n${estoqueTxt()}\n${amostra()}\n\nTarefa: escreva u
 async function recAct(a,b){
   if(a==='novaReceita')return mNovaReceita();
   if(a==='tFoto'){selRec='t-'+b.dataset.id;recTab='fotos';location.hash='#receita';render();scrollTo(0,0);return}
-  if(a==='abrirRec'){selRec=b.dataset.key;recTab='passos';location.hash='#receita';render();scrollTo(0,0);return}
+  if(a==='abrirRec'){selRec=b.dataset.key;recTab=recItem(selRec)?.receita?'passos':'anexos';location.hash='#receita';render();scrollTo(0,0);return}
   if(a==='nrAssistente'){const d=$('#nr-d').value.trim()||$('#nr-t').value.trim();if(!d)return toast('Descreva a peça primeiro');const ta=$('#nr-r');const r=await askAssistente(PROMPT_REC(d),{modelTier:'complex'},{classList:{remove(){}},set textContent(v){ta.value=v}});if(r){ta.value=r;const h=r.match(/cerca de (\d+(?:[.,]\d+)?) horas?/i);if(h&&!$('#nr-h').value)$('#nr-h').value=h[1].replace(',','.');const nv=NIVEIS.find(n=>new RegExp('n[íi]vel:\\s*'+n,'i').test(r));if(nv)$('#nr-n').value=nv}return}
-  if(a==='nrSalvar'){const titulo=$('#nr-t').value.trim(),receita=$('#nr-r').value.trim();if(!titulo||!receita)return toast('Preencha o nome e a receita');
-    try{const ref=await col('receitas').add({titulo,categoria:$('#nr-c').value,nivel:$('#nr-n').value,horas:num($('#nr-h').value),material:num($('#nr-m').value),receita,resumo:$('#nr-d').value.trim(),criado:Date.now()});modalOpen=false;$('#modal').innerHTML='';selRec='r-'+ref.id;recTab='grafico';location.hash='#receita';render();toast('Receita salva')}catch(_){toast('Não consegui salvar')}return}
+  if(a==='nrSalvar'){const titulo=$('#nr-t').value.trim(),receita=$('#nr-r').value.trim();const lk=$('#nr-l').value.trim(),url=linkBom(lk);if(!titulo)return toast('Escreva o nome da receita');if(lk&&!url)return toast('Confira o endereço do link');if(!receita&&!nrPdf&&!url)return toast('Coloque a receita, um PDF ou um link');
+    let pdfs=[];if(nrPdf){b.disabled=true;b.textContent='Guardando o PDF…';try{pdfs=[await guardarPdf(nrPdf)]}catch(e){b.disabled=false;b.textContent='Salvar receita';return toast(e&&e.claro?e.message:'Não consegui guardar o PDF')}nrPdf=null}
+    try{const ref=await col('receitas').add({titulo,categoria:$('#nr-c').value,nivel:$('#nr-n').value,horas:num($('#nr-h').value),material:num($('#nr-m').value),receita,resumo:$('#nr-d').value.trim(),pdfs,links:url?[{url,nome:''}]:[],criado:Date.now()});modalOpen=false;$('#modal').innerHTML='';selRec='r-'+ref.id;recTab=pdfs.length||!receita?'anexos':'grafico';location.hash='#receita';render();toast('Receita salva')}catch(_){toast('Não consegui salvar')}return}
   const x=recItem(selRec);if(!x)return;
-  if(a==='delReceita'){if(b.dataset.ok){await col('receitas').doc(x.id).delete();location.hash='#receitas';toast('Receita apagada')}else{b.dataset.ok=1;b.textContent='Confirmar?'}return}
-  if(a==='recPedido')return criarPedido({status:'orcamento',criado:Date.now(),pagamento:'pix',peca:x.titulo,detalhes:x.resumo||'',horasEst:num(x.horas)||'',material:num(x.material)||'',nivel:x.nivel||'',receita:x.receita,historico:[{em:Date.now(),t:`Pedido criado a partir da receita ${x.titulo}`}]});
+  if(a==='delReceita'){if(b.dataset.ok){soltarPdfs('receitas',x.id,pdfsDe(x.doc));await col('receitas').doc(x.id).delete();location.hash='#receitas';toast('Receita apagada')}else{b.dataset.ok=1;b.textContent='Confirmar?'}return}
+  if(a==='recPedido')return criarPedido({status:'orcamento',criado:Date.now(),pagamento:'pix',peca:x.titulo,detalhes:x.resumo||'',horasEst:num(x.horas)||'',material:num(x.material)||'',nivel:x.nivel||'',receita:x.receita,pdfs:pdfsDe(x.doc),links:linksDe(x.doc),historico:[{em:Date.now(),t:`Pedido criado a partir da receita ${x.titulo}`}]});
   if(a==='recAdaptar'){const out=$('#rec-ad');const r=await askAssistente(PROMPT_REC(`${x.titulo}, adaptada para a Paula (fio náutico e ferragens que ela usa). Receita de base:\n${x.receita.slice(0,6000)}`),{modelTier:'complex'},out);
     if(r){try{await col('receitas').add({titulo:x.titulo+' (minha versão)',categoria:x.categoria||'',nivel:x.nivel||'',horas:num(x.horas),material:num(x.material),receita:r,resumo:'Versão adaptada pelo assistente',cores:x.cores,criado:Date.now()});toast('Versão salva em Receitas')}catch(_){}}return}
   if(a==='delFoto'){const f=S.recfotos.find(d=>d.id===x.key),ids=(f?.ids||[]).filter(i=>i!==b.dataset.fid);try{await col('recfotos').doc(x.key).set({ids});if(assets)assets.delete(b.dataset.fid).catch(()=>{});toast('Foto removida')}catch(_){toast('Não consegui remover')}return}
@@ -500,6 +506,203 @@ async function recFotos(files){
   try{await col('recfotos').doc(x.key).set({ids});toast('Fotos salvas')}catch(_){toast('Não consegui salvar as fotos')}
 }
 
+
+// ===== 09b-pdf-e-links.js
+/* ===== Receita em PDF e link de fora, em Receitas e nos pedidos =====
+   O PDF fica no banco da dona (usuarios/<conta>/pdfs), em pedaços, porque cada documento aceita até 1 MB.
+   Se o gráfico numera as carreiras (como o do Stitch Fiddle), o ateliê acha cada uma e marca onde você está. */
+const PDFJS='/lib/pdfjs-4.10.38/',PDF_MAX=8e6,PDF_PARTE=700000;
+let pdfLib=null,nrPdf=null;
+const PDF_MEM=new Map(),PDF_DOC=new Map(),PDF_TELA=new Map();
+const pdfV={dono:'',i:0,pag:0,zoom:1,ed:null,seguir:true,x:0,y:0};
+const pdfsDe=d=>Array.isArray(d&&d.pdfs)?d.pdfs.filter(f=>f&&/^[\w-]+$/.test(f.id||'')):[];
+const linkBom=u=>{let s=String(u||'').trim();if(!s)return '';if(!/^[a-z][a-z0-9+.-]*:/i.test(s))s='https://'+s;try{const x=new URL(s);return /^https?:$/.test(x.protocol)&&x.hostname.includes('.')?x.href:''}catch(_){return ''}};
+const siteDe=u=>{try{const h=new URL(u).hostname.replace(/^www\./,'');return /(^|\.)stitchfiddle\.com$/.test(h)?'Stitch Fiddle':h}catch(_){return 'link'}};
+const linksDe=d=>(Array.isArray(d&&d.links)?d.links:[]).map(l=>({nome:String(l&&l.nome||''),url:linkBom(l&&l.url)})).filter(l=>l.url);
+const donoDoc=(c,id)=>['pedidos','receitas'].includes(c)?S[c].find(x=>x.id===id):null;
+const gravaDono=(c,id,d)=>col(c).doc(id).update(d);
+const erroPdf=m=>Object.assign(new Error(m),{claro:true});
+
+/* --- guardar e abrir --- */
+async function libPdf(){if(!pdfLib){const p=import(PDFJS+'pdf.min.js').then(l=>{l.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';return l});pdfLib=p;p.catch(()=>{pdfLib=null})}return pdfLib}
+const lerB64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=no;r.readAsDataURL(f)});
+async function bytesPdf(f){
+  if(PDF_MEM.has(f.id))return PDF_MEM.get(f.id);
+  const ps=await Promise.all(Array.from({length:num(f.partes)},(_,n)=>fs.doc(base()+'/pdfs/'+f.id+'-'+n).get()));
+  if(!ps.length||ps.some(p=>!p.exists))throw erroPdf('Este PDF não chegou inteiro. Confira a internet e abra de novo.');
+  const s=atob(ps.map(p=>p.data().data).join('')),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
+  PDF_MEM.set(f.id,u);return u;
+}
+function abrirPdf(f){
+  if(!PDF_DOC.has(f.id)){const p=(async()=>{const [l,b]=await Promise.all([libPdf(),bytesPdf(f)]);return l.getDocument({data:b.slice(),isEvalSupported:false,standardFontDataUrl:PDFJS+'fontes/'}).promise})();PDF_DOC.set(f.id,p);p.catch(()=>PDF_DOC.delete(f.id))}
+  return PDF_DOC.get(f.id);
+}
+async function guardarPdf(file){
+  if(file.size>PDF_MAX)throw erroPdf('Este PDF tem mais de 8 MB. Baixe uma versão menor.');
+  const u=new Uint8Array(await file.arrayBuffer());
+  if(!String.fromCharCode(...u.slice(0,1024)).includes('%PDF'))throw erroPdf('Este arquivo não é um PDF.');
+  const id=fs.collection(base()+'/pdfs').doc().id;PDF_MEM.set(id,u);let doc;
+  try{doc=await abrirPdf({id})}catch(e){PDF_MEM.delete(id);throw erroPdf(e&&e.name==='PasswordException'?'Este PDF tem senha. Salve uma cópia sem senha.':'Não consegui abrir este PDF.')}
+  let guia=null,capa='';try{guia=await lerCarreiras(doc)}catch(_){}try{capa=await capaPdf(doc,guia)}catch(_){}
+  const t=await lerB64(new Blob([u])),P=[];for(let i=0;i<t.length;i+=PDF_PARTE)P.push(t.slice(i,i+PDF_PARTE));
+  const envio=Promise.all(P.map((data,n)=>fs.doc(base()+'/pdfs/'+id+'-'+n).set({pdf:id,n,data,criado:Date.now()})));
+  try{await Promise.race([envio,new Promise(r=>setTimeout(r,20000))])}catch(e){P.forEach((_,n)=>fs.doc(base()+'/pdfs/'+id+'-'+n).delete().catch(()=>{}));throw erroPdf('Não consegui guardar o PDF'+(e&&e.code?' ('+e.code+')':'')+'.')}
+  envio.catch(()=>toast('O PDF não foi guardado. Envie de novo.'));
+  return{id,nome:String(file.name||'Receita.pdf').slice(0,120),partes:P.length,paginas:doc.numPages,tam:file.size,...(capa?{capa}:{}),...(guia?{guia}:{})};
+}
+// apaga os pedaços só quando nenhuma outra receita ou pedido usa o mesmo PDF
+function soltarPdfs(c,id,L){for(const f of L){const usa=['pedidos','receitas'].some(k=>S[k].some(d=>!(k===c&&d.id===id)&&pdfsDe(d).some(x=>x.id===f.id)));
+  if(!usa){for(let n=0;n<num(f.partes);n++)fire(fs.doc(base()+'/pdfs/'+f.id+'-'+n).delete());PDF_MEM.delete(f.id);PDF_DOC.delete(f.id)}}}
+async function telaPdf(doc,pag,larg){
+  const g=await doc.getPage(pag),v0=g.getViewport({scale:1}),k=Math.min(larg/v0.width,4000/Math.max(v0.width,v0.height)),v=g.getViewport({scale:k}),c=document.createElement('canvas');
+  c.width=Math.round(v.width);c.height=Math.round(v.height);await g.render({canvasContext:c.getContext('2d'),viewport:v}).promise;return c;
+}
+async function capaPdf(doc,guia){
+  const p=guia&&guia.partes[0],c=await telaPdf(doc,p?p.p:1,900);let x=0,y=0,w=c.width,h=c.height;
+  if(p){const a=yCarr(p,p.de),b=yCarr(p,p.ate),m=Math.abs(p.h)/2;x=p.x0*w;w=(p.x1-p.x0)*w;y=(Math.min(a,b)-m)*c.height;h=(Math.abs(a-b)+2*m)*c.height}
+  const k=Math.min(1,420/Math.max(w,h)),o=document.createElement('canvas');o.width=Math.max(1,Math.round(w*k));o.height=Math.max(1,Math.round(h*k));
+  const z=o.getContext('2d');z.fillStyle='#fff';z.fillRect(0,0,o.width,o.height);z.drawImage(c,x,y,w,h,0,0,o.width,o.height);return o.toDataURL('image/jpeg',.8);
+}
+
+/* --- achar as carreiras pelos números escritos ao lado do gráfico --- */
+function alinhar(L,v,o){ // procura números em sequência e a distâncias iguais: v = a + b·n
+  let m=null;L=L.slice(0,600);
+  for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const dn=L[j].n-L[i].n;if(!dn||Math.abs(dn)>10||Math.abs(L[j][o]-L[i][o])>.012)continue;
+    const b=(L[j][v]-L[i][v])/dn;if(Math.abs(b)<.0025||Math.abs(b)>.2)continue;const a=L[i][v]-b*L[i].n;
+    if(m&&Math.abs(b-m.b)<1e-5&&Math.abs(a-m.a)<1e-4)continue;
+    let D=L.filter(x=>Math.abs(x[v]-a-b*x.n)<Math.abs(b)*.22);D=D.filter(x=>D.filter(y=>Math.abs(y[o]-x[o])<.012).length>=4);
+    const q=new Set(D.map(x=>x.n)).size;if(q>=5&&(!m||q>m.q))m={a,b,q,D}}
+  if(!m)return null;const N=m.D.map(x=>x.n);m.de=Math.min(...N);m.ate=Math.max(...N);
+  // reta média, para não acumular erro numa carreira longe
+  const k=m.D.length,mn=N.reduce((s,x)=>s+x,0)/k,mv=m.D.reduce((s,x)=>s+x[v],0)/k,b=m.D.reduce((s,x)=>s+(x.n-mn)*(x[v]-mv),0)/m.D.reduce((s,x)=>s+(x.n-mn)**2,0);
+  m.b=b;m.a=mv-b*mn;return m;
+}
+async function lerCarreiras(doc){
+  const partes=[];let cols=0;const r5=x=>Math.round(x*1e5)/1e5;
+  for(let p=1;p<=Math.min(doc.numPages,30);p++){
+    const g=await doc.getPage(p),vp=g.getViewport({scale:1}),L=[];
+    for(const t of (await g.getTextContent()).items){const s=String(t.str||'').trim();if(!/^\d{1,3}$/.test(s)||!+s)continue;
+      const [x,y]=vp.convertToViewportPoint(t.transform[4]+t.width/2,t.transform[5]+Math.hypot(t.transform[2],t.transform[3])*.36);L.push({n:+s,x:x/vp.width,y:y/vp.height})}
+    const R=alinhar(L,'y','x');if(!R)continue;const C=alinhar(L,'x','y');let x0,x1;
+    if(C){const e=[C.a+C.b*(C.de-.5),C.a+C.b*(C.ate+.5)];x0=Math.min(...e);x1=Math.max(...e);cols=Math.max(cols,C.ate)}
+    else{const X=R.D.map(d=>d.x),a=Math.min(...X),b=Math.max(...X);x0=b-a>.2?a+.012:a<.5?a+.012:.04;x1=b-a>.2?b-.012:a<.5?.96:b-.012}
+    partes.push({p,de:R.de,ate:R.ate,y1:r5(R.a+R.b),h:r5(R.b),x0:r5(Math.max(0,x0)),x1:r5(Math.min(1,x1)),...(C?{cols:C.ate-C.de+1,c1:C.de}:{})});
+  }
+  return partes.length?{total:Math.max(...partes.map(q=>q.ate)),cols,sentido:'vaivem',partes}:null;
+}
+const yCarr=(p,n)=>num(p.y1)+num(p.h)*(n-1);
+const guiaDe=d=>pdfsDe(d).find(f=>f.guia&&f.guia.total&&Array.isArray(f.guia.partes))||null;
+// cada PDF tem o seu contador: prog = { idDoPdf: carreiras feitas }
+const feitasPdf=(d,f)=>Math.max(0,Math.min(num(f.guia.total),num((d.prog||{})[f.id])));
+const progPdf=(d,f,n)=>({prog:{...(d.prog||{}),[f.id]:Math.max(0,Math.min(num(f.guia.total),n))}});
+const praDireita=(g,n)=>g.sentido!=='voltas'&&n%2===0;
+const sentidoTxt=(g,n)=>praDireita(g,n)?'Leia da esquerda para a direita →':'← Leia da direita para a esquerda';
+function agoraPdf(p,f){const g=f.guia,k=feitasPdf(p,f),h=horasFeitas(p),falta=k&&h?h/k*(g.total-k):0;
+  if(k>=g.total)return `<div class="agora fim"><small>Receita</small><b>Todas as ${esc(g.total)} carreiras feitas. Hora do acabamento!</b></div>`;
+  return `<div class="agora"><small>Agora · carreira ${k+1} de ${esc(g.total)}</small><b>${sentidoTxt(g,k+1)}</b>${num(g.cols)?`<span class="cntx">Feche com <strong>${esc(g.cols)}</strong> pontos.</span>`:''}${falta?`<small class="nx">No seu ritmo, faltam uns ${hm(falta)} de crochê.</small>`:''}<button class="btn ghost sm" data-act="verGuia" data-id="${esc(p.id)}">${ic('chart')}Ver no gráfico</button></div>`}
+
+/* --- tela --- */
+const tamTxt=b=>num(b)>=1e6?(num(b)/1e6).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(num(b)/1e3))+' KB';
+function anexosHtml(c,d){
+  const F=pdfsDe(d),L=linksDe(d),k=c+'/'+d.id,at=`data-c="${c}" data-id="${esc(d.id)}"`;
+  if(pdfV.dono!==k){Object.assign(pdfV,{dono:k,i:Math.max(0,F.findIndex(f=>f.guia)),pag:0,zoom:1,ed:null,seguir:true,x:0,y:0})}
+  const novo=pdfV.quer?F.findIndex(f=>f.id===pdfV.quer):-1;if(novo>=0)Object.assign(pdfV,{i:novo,quer:'',pag:0,seguir:true});if(pdfV.i>=F.length)pdfV.i=0;
+  const usar=c==='pedidos'?S.receitas.filter(r=>r.receita||pdfsDe(r).length||linksDe(r).length):[];
+  return `<div class="anexos"><div class="row"><label class="btn gold">${ic('plus')}Adicionar PDF<input type="file" accept="application/pdf,.pdf" data-anx="pdf" ${at} hidden></label><button class="btn ghost" data-act="anxLink" ${at}>${ic('plus')}Adicionar link</button>${usar.length?`<select data-anx="usar" ${at} aria-label="Usar uma receita guardada"><option value="">Usar uma receita guardada…</option>${usar.map(r=>`<option value="${esc(r.id)}">${esc(r.titulo)}</option>`).join('')}</select>`:''}</div>
+  ${L.length?`<div class="lst anxl">${L.map((l,i)=>`<div class="r"><div><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer"><b>${esc(l.nome||siteDe(l.url))}</b></a><small>Abre em ${esc(siteDe(l.url))}</small></div><button class="btn danger sm" data-act="anxDelLink" data-i="${i}" ${at}>Remover</button></div>`).join('')}</div>`:''}
+  ${F.length?pdfHtml(c,d,F,at):''}</div>`;
+}
+function pdfHtml(c,d,F,at){
+  const f=F[pdfV.i],g=f.guia,ed=pdfV.ed,fe=g?feitasPdf(d,f):0,n=fe+1,fim=g&&fe>=g.total,pg=pagPdf(d,f);
+  return `${F.length>1?`<div class="chips">${F.map((x,i)=>`<button class="chip ${i===pdfV.i?'on':''}" data-act="pdfQual" data-i="${i}">${esc(x.nome)}</button>`).join('')}</div>`:''}
+  <div class="row pdfh"><div><b>${esc(f.nome)}</b><div class="note">${esc(f.paginas)} página(s) · ${tamTxt(f.tam)}</div></div><div class="row"><button class="btn ghost sm" data-act="pdfBaixar" ${at}>Baixar</button><button class="btn danger sm" data-act="pdfDel" ${at}>Remover</button></div></div>
+  ${ed?`<div class="pdfed"><p class="note">Arraste os dois cantos até o quadro cercar só os quadradinhos do gráfico.</p><div class="form">
+    <label>Primeira carreira desta página<input type="number" inputmode="numeric" min="1" data-ed="de" value="${esc(ed.de)}"></label><label>Última carreira desta página<input type="number" inputmode="numeric" min="1" data-ed="ate" value="${esc(ed.ate)}"></label>
+    <label>A primeira carreira fica<select data-ed="lado"><option value="baixo">Embaixo</option><option value="cima" ${ed.lado==='cima'?'selected':''}>Em cima</option></select></label><label>Pontos por carreira<input type="number" inputmode="numeric" min="0" data-ed="cols" value="${esc(ed.cols||'')}"></label>
+    <label class="full">Como você trabalha<select data-ed="sentido"><option value="vaivem">Ida e volta, virando a peça</option><option value="voltas" ${ed.sentido==='voltas'?'selected':''}>Em voltas, sem virar</option></select></label></div>
+    <div class="row"><button class="btn gold" data-act="edSalvar" ${at}>Salvar marcador</button><button class="btn ghost" data-act="edCancelar">Cancelar</button>${g?`<button class="btn danger" data-act="edTirar" ${at}>Tirar marcador</button>`:''}</div></div>`
+  :g?`<div class="gbar"><button class="btn ghost" data-act="gCarr" data-d="-1" ${at} ${fe?'':'disabled'} aria-label="Voltar uma carreira">−</button><button class="gn" data-act="gIr" ${at} title="Mudar de carreira"><b>${fim?'Todas as carreiras feitas':`Carreira ${n} de ${esc(g.total)}`}</b><small>${fim?'Hora do acabamento!':sentidoTxt(g,n)}</small></button><button class="btn gold" data-act="gCarr" data-d="1" ${at} ${fim?'disabled':''}>Feita</button></div><div class="bar"><i style="width:${fe/g.total*100}%"></i></div>${fim?'':'<div class="lupa" id="lupa" tabindex="0" aria-label="Carreira atual ampliada"></div>'}`
+  :`<p class="note">Este PDF não tem as carreiras numeradas de um jeito que eu reconheça. Se for um gráfico, cerque os quadradinhos para seguir uma carreira de cada vez.</p>`}
+  <div class="row pdft">${num(f.paginas)>1?`<div class="row pgs"><button class="btn ghost sm" data-act="pdfPag" data-d="-1" ${at} ${pg>1&&!ed?'':'disabled'} aria-label="Página anterior">‹</button><span class="note">Página ${pg} de ${esc(f.paginas)}</span><button class="btn ghost sm" data-act="pdfPag" data-d="1" ${at} ${pg<f.paginas&&!ed?'':'disabled'} aria-label="Próxima página">›</button></div>`:''}<div class="row pgs"><button class="btn ghost sm" data-act="pdfZoom" data-d="-1" ${pdfV.zoom>1?'':'disabled'} aria-label="Diminuir">−</button><span class="note">${Math.round(pdfV.zoom*100)}%</span><button class="btn ghost sm" data-act="pdfZoom" data-d="1" ${pdfV.zoom<4?'':'disabled'} aria-label="Aumentar">+</button></div>${ed?'':`<button class="btn ghost sm" data-act="edAbrir" ${at}>${g?'Ajustar marcador':'Marcar as carreiras'}</button>`}</div>
+  <div class="pdfst" id="pdfst" ${at} tabindex="0" aria-label="${esc(f.nome)}, página ${pg}"><div class="pdfin" style="width:${pdfV.zoom*100}%"><div class="empty">Abrindo o PDF…</div></div></div>`;
+}
+function pagPdf(d,f){if(pdfV.pag)return Math.min(pdfV.pag,num(f.paginas)||1);const g=f.guia;if(!g)return 1;const n=Math.min(feitasPdf(d,f)+1,g.total),p=g.partes.find(q=>n>=q.de&&n<=q.ate)||g.partes[0];return p?p.p:1}
+function montarPdf(){
+  const st=$('#pdfst');if(!st){pdfV.ed=null;return}
+  const d=donoDoc(st.dataset.c,st.dataset.id),f=d&&pdfsDe(d)[pdfV.i];if(!f)return;
+  const pg=pagPdf(d,f),k=f.id+'/'+pg,q=Math.max(1800,Math.min(3200,st.clientWidth*pdfV.zoom*(devicePixelRatio||1))),c=PDF_TELA.get(k);
+  st.onscroll=()=>{pdfV.x=st.scrollLeft;pdfV.y=st.scrollTop};
+  if(c)porTela(st,c,d,f,pg);
+  if(!c||c._q<q*.8)(async()=>{try{const n=await telaPdf(await abrirPdf(f),pg,q);n._q=q;PDF_TELA.delete(k);PDF_TELA.set(k,n);while(PDF_TELA.size>3)PDF_TELA.delete(PDF_TELA.keys().next().value);if(st.isConnected&&pagPdf(d,f)===pg)porTela(st,n,d,f,pg)}
+    catch(e){if(st.isConnected&&!c)st.firstElementChild.innerHTML=`<div class="empty"><b>Não consegui abrir o PDF</b>${esc(e&&e.claro?e.message:'Confira a internet e abra esta tela de novo.')}</div>`}})();
+}
+function porTela(st,c,d,f,pg){
+  const el=st.firstElementChild,g=f.guia;el.replaceChildren(c);const pc=x=>(x*100).toFixed(3)+'%';
+  const cx=(cl,x0,y0,x1,y1)=>{const e=document.createElement('div');e.className=cl;e.style.cssText=`left:${pc(x0)};top:${pc(y0)};width:${pc(x1-x0)};height:${pc(y1-y0)}`;el.appendChild(e);return e};
+  if(pdfV.ed)quadroEd(el,cx);
+  else if(g){const n=feitasPdf(d,f)+1;
+    for(const p of g.partes.filter(q=>q.p===pg)){const m=Math.abs(p.h)/2,ult=Math.min(n-1,p.ate);
+      if(ult>=p.de){const a=yCarr(p,p.de),b=yCarr(p,ult);cx('gfeito',p.x0,Math.min(a,b)-m,p.x1,Math.max(a,b)+m)}
+      if(n>=p.de&&n<=p.ate){const y=yCarr(p,n);cx('gatual',p.x0,y-m,p.x1,y+m);if(pdfV.seguir){pdfV.seguir=false;pdfV.y=y*el.clientHeight-st.clientHeight/2;pdfV.x=praDireita(g,n)?0:p.x1*el.clientWidth-st.clientWidth+20}lupa(c,p,g,n)}}}
+  st.scrollLeft=pdfV.x;st.scrollTop=pdfV.y;
+}
+// a carreira de agora, ampliada, com cada ponto contado a partir do lado em que ela começa
+function lupa(c,p,g,n){
+  const L=$('#lupa');if(!L)return;const N=num(p.cols),r=devicePixelRatio||1,sw=(p.x1-p.x0)*c.width,sh=Math.abs(p.h)*c.height,cel=34,w=N?N*cel:Math.max(200,Math.min(2400,sw/sh*40)),h=N?cel:40,o=document.createElement('canvas');
+  o.width=Math.round(w*r);o.height=Math.round((h+(N?20:0))*r);o.style.width=w+'px';o.style.height=h+(N?20:0)+'px';const z=o.getContext('2d');z.scale(r,r);
+  z.drawImage(c,p.x0*c.width,yCarr(p,n)*c.height-sh/2,sw,sh,0,0,w,h);
+  if(N){const cs=getComputedStyle(L),dir=praDireita(g,n),tot=num(g.cols)||N,antes=num(p.c1)-1||0;z.textAlign='center';for(let i=1;i<=N;i++){const x=(dir?i-.5:N-i+.5)*cel,t=dir?tot-antes-N+i:antes+i;z.fillStyle=cs.color;z.font=(t%5?'400 11px ':'700 13px ')+'Karla,sans-serif';z.fillText(t,x,h+15)}}
+  L.replaceChildren(o);L.scrollLeft=praDireita(g,n)?0:w;
+}
+/* --- marcar à mão --- */
+function abrirEd(d,f){const g=f.guia,pg=pagPdf(d,f),p=g&&g.partes.find(q=>q.p===pg),ant=g?Math.max(0,...g.partes.filter(q=>q.p<pg).map(q=>q.ate)):0;
+  if(p){const a=yCarr(p,p.de),b=yCarr(p,p.ate),m=Math.abs(p.h)/2;pdfV.ed={de:p.de,ate:p.ate,lado:p.h<0?'baixo':'cima',cols:p.cols||'',c1:p.c1||1,x0:p.x0,x1:p.x1,y0:Math.min(a,b)-m,y1:Math.max(a,b)+m}}
+  else pdfV.ed={de:ant+1,ate:'',lado:'baixo',cols:g&&g.cols||'',c1:1,x0:.1,x1:.9,y0:.1,y1:.9};
+  pdfV.ed.sentido=g&&g.sentido||'vaivem';pdfV.pag=pg;render()}
+function quadroEd(el,cx){
+  const e=pdfV.ed,q=cx('gquadro',e.x0,e.y0,e.x1,e.y1),pos=()=>{q.style.left=e.x0*100+'%';q.style.top=e.y0*100+'%';q.style.width=(e.x1-e.x0)*100+'%';q.style.height=(e.y1-e.y0)*100+'%'};
+  for(const k of ['a','b']){const h=document.createElement('span');h.className='gh '+k;q.appendChild(h);
+    h.onpointerdown=v=>{v.preventDefault();h.setPointerCapture(v.pointerId);h.onpointermove=m=>{const r=el.getBoundingClientRect(),x=Math.max(0,Math.min(1,(m.clientX-r.left)/r.width)),y=Math.max(0,Math.min(1,(m.clientY-r.top)/r.height));if(k==='a'){e.x0=Math.min(x,e.x1-.03);e.y0=Math.min(y,e.y1-.03)}else{e.x1=Math.max(x,e.x0+.03);e.y1=Math.max(y,e.y0+.03)}pos()}};
+    h.onpointerup=h.onpointercancel=()=>{h.onpointermove=null}}
+}
+function mLink(c,id){modal(`<div class="ph"><h2>Adicionar link</h2><button class="btn ghost icon" data-act="fechar" aria-label="Fechar">${ic('x')}</button></div><div class="form"><label class="full">Endereço<input id="lk-u" type="url" inputmode="url" placeholder="Cole o link da receita ou do gráfico"></label><label class="full">Nome (opcional)<input id="lk-n" placeholder="Gráfico da capa"></label></div><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn gold" data-act="anxLinkOk" data-c="${esc(c)}" data-id="${esc(id)}">Salvar link</button></div>`)}
+const comDono=fn=>(b,id)=>{const c=b.dataset.c,d=donoDoc(c,id);if(d)return fn(b,d,c,pdfsDe(d))};
+const PDF_ACT={
+  anxLink:comDono((b,d,c)=>mLink(c,d.id)),
+  anxLinkOk:comDono(async(b,d,c)=>{const url=linkBom($('#lk-u').value);if(!url)return toast('Confira o endereço do link');await gravaDono(c,d.id,{links:[...linksDe(d),{url,nome:$('#lk-n').value.trim()}]});toast('Link salvo');fechar()}),
+  anxDelLink:comDono(async(b,d,c)=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmar?';return}await gravaDono(c,d.id,{links:linksDe(d).filter((_,i)=>i!==num(b.dataset.i))});toast('Link removido')}),
+  pdfQual:b=>{Object.assign(pdfV,{i:num(b.dataset.i),pag:0,ed:null,seguir:true});render()},
+  pdfPag:comDono((b,d,c,F)=>{const f=F[pdfV.i];pdfV.pag=Math.max(1,Math.min(num(f.paginas),pagPdf(d,f)+num(b.dataset.d)));pdfV.x=pdfV.y=0;render()}),
+  pdfZoom:b=>{const Z=[1,1.5,2,3,4],i=Math.max(0,Math.min(4,Z.indexOf(pdfV.zoom)+num(b.dataset.d))),k=Z[i]/pdfV.zoom;pdfV.zoom=Z[i];pdfV.x*=k;pdfV.y*=k;if(!pdfV.ed&&!pdfV.pag)pdfV.seguir=true;render()},
+  pdfBaixar:comDono(async(b,d,c,F)=>{const f=F[pdfV.i];try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([await bytesPdf(f)],{type:'application/pdf'}));a.download=/\.pdf$/i.test(f.nome)?f.nome:f.nome+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}catch(_){toast('Não consegui baixar o PDF')}}),
+  pdfDel:comDono(async(b,d,c,F)=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmar?';return}const f=F[pdfV.i];pdfV.ed=null;pdfV.pag=0;await gravaDono(c,d.id,{pdfs:F.filter(x=>x.id!==f.id)});soltarPdfs(c,d.id,[f]);toast('PDF removido')}),
+  gCarr:comDono((b,d,c,F)=>{const f=F[pdfV.i];if(!f||!f.guia)return;pdfV.pag=0;pdfV.seguir=true;return gravaDono(c,d.id,progPdf(d,f,feitasPdf(d,f)+num(b.dataset.d)))}),
+  gCarrP:(b,id)=>{const p=donoDoc('pedidos',id),f=p&&guiaDe(p);if(!f)return;pdfV.pag=0;pdfV.seguir=true;return gravaDono('pedidos',id,progPdf(p,f,feitasPdf(p,f)+num(b.dataset.d)))},
+  gIr:comDono((b,d,c,F)=>{const g=F[pdfV.i].guia;modal(`<div class="ph"><h2>Em que carreira você está?</h2><button class="btn ghost icon" data-act="fechar" aria-label="Fechar">${ic('x')}</button></div><label>Carreira que vai fazer agora (1 a ${esc(g.total)})<input id="g-n" type="number" inputmode="numeric" min="1" max="${esc(g.total)}" value="${Math.min(g.total,feitasPdf(d,F[pdfV.i])+1)}"></label><div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn gold" data-act="gIrOk" data-c="${esc(c)}" data-id="${esc(d.id)}">Ir para ela</button></div>`)}),
+  gIrOk:comDono(async(b,d,c,F)=>{const g=F[pdfV.i].guia,n=Math.round(num($('#g-n').value));if(n<1||n>g.total)return toast('Escolha de 1 a '+g.total);pdfV.pag=0;pdfV.seguir=true;await gravaDono(c,d.id,progPdf(d,F[pdfV.i],n-1));fechar()}),
+  verGuia:(b,id)=>{sel=id;tab='receita';pdfV.pag=0;pdfV.seguir=true;location.hash='#pedido';render();$('.gbar')?.scrollIntoView({block:'start'})},
+  edAbrir:comDono((b,d,c,F)=>abrirEd(d,F[pdfV.i])),edCancelar:()=>{pdfV.ed=null;render()},
+  edTirar:comDono(async(b,d,c,F)=>{pdfV.ed=null;await gravaDono(c,d.id,{pdfs:F.map((x,i)=>{if(i!==pdfV.i)return x;const {guia,...r}=x;return r})});toast('Marcador tirado')}),
+  edSalvar:comDono(async(b,d,c,F)=>{const e=pdfV.ed,f=F[pdfV.i],de=Math.round(num(e.de)),ate=Math.round(num(e.ate)),r5=x=>Math.round(x*1e5)/1e5;if(de<1||ate<de||ate>999)return toast('Confira a primeira e a última carreira');
+    const h=(e.y1-e.y0)/(ate-de+1),baixo=e.lado!=='cima',y=baixo?e.y1-h/2:e.y0+h/2,b0=baixo?-h:h,cols=Math.max(0,Math.min(500,Math.round(num(e.cols)))),pg=pdfV.pag;
+    const p={p:pg,de,ate,y1:r5(y-b0*(de-1)),h:r5(b0),x0:r5(e.x0),x1:r5(e.x1),...(cols?{cols,c1:num(e.c1)||1}:{})},partes=[...(f.guia?f.guia.partes.filter(q=>q.p!==pg):[]),p].sort((a,z)=>a.p-z.p);
+    const guia={total:Math.max(...partes.map(q=>q.ate)),cols:Math.max(0,...partes.map(q=>q.cols?(q.c1||1)-1+q.cols:0)),sentido:e.sentido==='voltas'?'voltas':'vaivem',partes};
+    pdfV.ed=null;pdfV.pag=0;pdfV.seguir=true;await gravaDono(c,d.id,{pdfs:F.map((x,i)=>i===pdfV.i?{...x,guia}:x)});toast('Marcador salvo')})
+};
+async function anxPdf(c,id,file){
+  toast('Guardando o PDF…');try{const m=await guardarPdf(file),d=donoDoc(c,id);if(!d)return;const F=pdfsDe(d);pdfV.quer=m.id;pdfV.ed=null;await gravaDono(c,id,{pdfs:[...F,m]});toast(m.guia?`PDF guardado, com ${m.guia.total} carreiras reconhecidas`:'PDF guardado')}
+  catch(e){toast(e&&e.claro?e.message:'Não consegui guardar o PDF')}
+}
+async function usarReceita(id,rid){const p=donoDoc('pedidos',id),r=donoDoc('receitas',rid);if(!p||!r)return;const F=pdfsDe(p),L=linksDe(p);
+  await gravaDono('pedidos',id,{pdfs:[...F,...pdfsDe(r).filter(x=>!F.some(y=>y.id===x.id))],links:[...L,...linksDe(r).filter(x=>!L.some(y=>y.url===x.url))],...(p.receita||!r.receita?{}:{receita:r.receita}),historico:hist(p,`Receita usada: ${r.titulo}`)});
+  toast(p.receita&&r.receita?'PDF e links copiados. A receita escrita do pedido foi mantida.':'Receita ligada ao pedido')}
+function pdfChange(t){
+  if(t.dataset.ed){if(pdfV.ed)pdfV.ed[t.dataset.ed]=t.value;return true}
+  if(t.id==='nr-pdf'){nrPdf=t.files[0]||null;$('#nr-pdfn').textContent=nrPdf?nrPdf.name:'Toque para escolher o PDF';return true}
+  if(t.dataset.anx==='pdf'){if(t.files[0])anxPdf(t.dataset.c,t.dataset.id,t.files[0]);t.value='';t.blur();return true}
+  if(t.dataset.anx==='usar'){if(t.value)usarReceita(t.dataset.id,t.value);return true}
+  return false;
+}
 
 // ===== 10-tela.js
 /* ===== Tela (por aparelho) e conta ===== */
@@ -543,7 +746,7 @@ function passos(txt){const out=[];if(!txt)return out;
   if(/^\d+[.)]\s+/.test(l)&&cont)out.push({n:out.length+1,txt:l,cont});
  }return out}
 const passoTxt=t=>t.replace(/^\d+[.)]\s*/,'');
-function agoraHtml(p){const ps=passos(p.receita);if(!ps.length)return '';
+function agoraHtml(p){const gp=guiaDe(p);if(gp)return agoraPdf(p,gp);const ps=passos(p.receita);if(!ps.length)return '';
  const i=Math.min(num(p.carreira),ps.length),cur=ps[i],nx=ps[i+1],f=horasFeitas(p);
  const por=i&&f?f/i:0,falta=por?por*(ps.length-i):0;
  if(!cur)return `<div class="agora fim"><small>Receita</small><b>Todas as ${ps.length} carreiras feitas. Hora do acabamento!</b></div>`;
@@ -763,7 +966,7 @@ document.addEventListener('click',async e=>{
   if(a==='msgResp')return cop(respostas(p)[num(b.dataset.k)][1]);
   if(a==='usarSab')return save(p.id,{entregaData:iso(prazo(p).sab)});
   if(a==='copiar'||a==='copiarRec'){try{await navigator.clipboard.writeText(a==='copiar'?resumo(p,preco(p)):p.receita);toast('Copiado')}catch(_){toast('Selecione o texto e copie')}if(a==='copiar'&&p.status==='orcamento'&&!p.orcEnviadoEm)save(p.id,{orcEnviadoEm:Date.now()});return}
-  if(a==='apagar'){if(b.dataset.ok){await col('pedidos').doc(p.id).delete();sel=null;location.hash='#pedidos';toast('Pedido apagado')}else{b.dataset.ok=1;b.textContent='Confirmar?'}return}
+  if(a==='apagar'){if(b.dataset.ok){soltarPdfs('pedidos',p.id,pdfsDe(p));await col('pedidos').doc(p.id).delete();sel=null;location.hash='#pedidos';toast('Pedido apagado')}else{b.dataset.ok=1;b.textContent='Confirmar?'}return}
   if(a==='agenda'){const d=entregaDe(p)||iso(prazo(p).sab),m=$('#ag-msg');m.textContent='Abrindo o Google Agenda…';
     try{await mcp.callTool('Google Calendar','create_event',{summary:`Entrega Nó e Artes: ${p.peca||'peça'} · ${p.cliente||''}`,startTime:d+'T09:00:00',endTime:d+'T10:00:00',description:`Valor: ${brl(preco(p).final)} · Sinal: ${brl(preco(p).sinal)}${p.sinalPago?' (pago)':' (não pago)'}\nContato: ${p.contato||'—'}`});await save(p.id,{eventoCriado:true});toast('Confira e salve no Google Agenda')}
     catch(err){const c=err&&err.code;m.textContent=c==='approval_required'||c==='not_in_manifest'?'É preciso permitir o Google Agenda para este site.':'Não consegui criar o evento: '+(err&&err.message||'erro')}return}
@@ -879,6 +1082,7 @@ async function exportar(){
   const out={app:'noeartes',versao:2,exportadoEm:new Date().toISOString(),colecoes:{},vitrine:{},loja:S.loja||{}};
   for(const c of COLS){out.colecoes[c]={};for(const d of S[c]||[]){const {id,...r}=d;out.colecoes[c][id]=r}}
   out.colecoes.fotos={};for(const [k,v] of Object.entries(FOTOS_UP))out.colecoes.fotos[k]={data:v};
+  out.colecoes.pdfs={};if([...S.pedidos,...S.receitas].some(d=>pdfsDe(d).length))try{toast('Juntando os PDFs…');for(const d of (await fs.collection(base()+'/pdfs').get()).docs)out.colecoes.pdfs[d.id]=d.data()}catch(_){return toast('Sem internet para copiar os PDFs. Tente de novo conectada.')}
   out.colecoes.config={geral:cfg,tendencias:tInfo};for(const {id,...r} of S.vitrine)out.vitrine[id]=r;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='noeartes-copia-'+iso(today())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);saveCfg('copiaEm',Date.now());
 }
@@ -887,7 +1091,7 @@ const so=(d,L)=>Object.fromEntries(Object.entries(d||{}).filter(([k])=>L.include
 async function importar(file){
   const diz=v=>{impMsg=v;document.querySelectorAll('#imp-msg').forEach(e=>e.textContent=v)};diz('Lendo o arquivo…');
   try{const j=JSON.parse(await file.text());if(j.app!=='noeartes'||!j.colecoes)throw new Error('este arquivo não é do Nó e Artes');
-    const L=[];for(const [c,docs] of Object.entries(j.colecoes)){if(![...COLS,'config','fotos'].includes(c))continue;for(const [id,d] of Object.entries(docs||{}))if(/^[\w.~:@+-]{1,200}$/.test(id))L.push([base()+'/'+c+'/'+id,d])}
+    const L=[];for(const [c,docs] of Object.entries(j.colecoes)){if(![...COLS,'config','fotos','pdfs'].includes(c))continue;for(const [id,d] of Object.entries(docs||{}))if(/^[\w.~:@+-]{1,200}$/.test(id))L.push([base()+'/'+c+'/'+id,d])}
     for(const [id,d] of Object.entries(j.vitrine||{}))if(/^[\w-]{1,200}$/.test(id))L.push(['vitrine/'+id,so(d,VIT_CAMPOS)]);
     if(j.loja&&Object.keys(j.loja).length)L.push(['loja/info',so(j.loja,['whatsapp','instagram','texto'])]);
     let b=fs.batch(),k=0,peso=0;
@@ -927,7 +1131,7 @@ function mVitrine(id){
 }
 const vitCol=()=>fs.collection('vitrine');
 const semearVitrine=()=>PECAS.forEach((p,i)=>fire(vitCol().doc(p.id).set({nome:p.nome,cat:p.cat,desc:p.txt,cor:p.cor,preco:p.id==='camille'?150:0,prazo:'2 a 3 semanas',foto:fsrc(p.fotos[0]),fotos:p.fotos.map(fsrc),ativo:true,ordem:i,atualizado:Date.now()})));
-const EXTRA_ACT={
+const EXTRA_ACT={...PDF_ACT,
   desconectar:(b,id)=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmar?';return}fire(fs.doc(base()+'/aparelhos/'+id).set({desconectar:true},{merge:true}));toast('Vai sair assim que abrir')},
   semApp:()=>{try{localStorage.setItem('noe-sem-app','1')}catch(_){}render()},
   semAviso:async()=>{await saveCfg('semAviso',true);render()},
@@ -946,6 +1150,7 @@ const EXTRA_ACT={
   exportar:()=>exportar()
 };
 function EXTRA_CHANGE(t){
+  if(pdfChange(t))return true;
   if(t.id==='vi-foto'){if(t.files[0])reduzir(t.files[0],1100,.8).then(d=>{viFoto=d;const p=$('#vi-prev');p.src=d;p.style.display=''}).catch(()=>toast('Não consegui ler a foto'));return true}
   if(t.id==='imp-file'){if(t.files[0])importar(t.files[0]);return true}
   if(t.dataset.vit){fire(vitCol().doc(t.dataset.vit).update({ativo:t.checked}));return true}
@@ -1031,7 +1236,7 @@ function abrir(u){
   db={collection:n=>wCol(fs.collection(base()+'/'+n)),doc:p=>wDoc(fs.doc(base()+'/'+p))};
   registrarAparelho();assets=assetsFB;sample=true;imgOk=true;
   mcp={callTool:(s,t,a)=>{const f=x=>x.replace(/[-:]/g,'');const u=new URL('https://calendar.google.com/calendar/render');u.search=new URLSearchParams({action:'TEMPLATE',text:a.summary,dates:f(a.startTime)+'/'+f(a.endTime),ctz:'America/Sao_Paulo'});window.open(u,'_blank','noopener');return Promise.resolve()}};
-  const quiet=()=>{const ae=document.activeElement;return busy||modalOpen||(ae&&(ae.dataset?.f||ae.dataset?.cfg||['m-txt','busca','rq','lj-wa','lj-ig','lj-txt'].includes(ae.id))&&ae.tagName!=='SELECT')};
+  const quiet=()=>{const ae=document.activeElement;return busy||modalOpen||pdfV.ed||(ae&&(ae.dataset?.f||ae.dataset?.cfg||['m-txt','busca','rq','lj-wa','lj-ig','lj-txt'].includes(ae.id))&&ae.tagName!=='SELECT')};
   const timer=setTimeout(()=>{if(!loaded)$('#app').innerHTML='<div class="empty"><b>Os dados ainda não chegaram</b>Confira a internet e abra de novo.</div>'},12000);
   const rr=()=>{if(loaded&&!quiet())render()};
   const erro=err=>{clearTimeout(timer);$('#app').innerHTML='<div class="empty"><b>Não consegui abrir os pedidos</b>'+esc(err.code)+'</div>'};

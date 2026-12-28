@@ -38,6 +38,7 @@ async function exportar(){
   const out={app:'noeartes',versao:2,exportadoEm:new Date().toISOString(),colecoes:{},vitrine:{},loja:S.loja||{}};
   for(const c of COLS){out.colecoes[c]={};for(const d of S[c]||[]){const {id,...r}=d;out.colecoes[c][id]=r}}
   out.colecoes.fotos={};for(const [k,v] of Object.entries(FOTOS_UP))out.colecoes.fotos[k]={data:v};
+  out.colecoes.pdfs={};if([...S.pedidos,...S.receitas].some(d=>pdfsDe(d).length))try{toast('Juntando os PDFs…');for(const d of (await fs.collection(base()+'/pdfs').get()).docs)out.colecoes.pdfs[d.id]=d.data()}catch(_){return toast('Sem internet para copiar os PDFs. Tente de novo conectada.')}
   out.colecoes.config={geral:cfg,tendencias:tInfo};for(const {id,...r} of S.vitrine)out.vitrine[id]=r;
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='noeartes-copia-'+iso(today())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);saveCfg('copiaEm',Date.now());
 }
@@ -46,7 +47,7 @@ const so=(d,L)=>Object.fromEntries(Object.entries(d||{}).filter(([k])=>L.include
 async function importar(file){
   const diz=v=>{impMsg=v;document.querySelectorAll('#imp-msg').forEach(e=>e.textContent=v)};diz('Lendo o arquivo…');
   try{const j=JSON.parse(await file.text());if(j.app!=='noeartes'||!j.colecoes)throw new Error('este arquivo não é do Nó e Artes');
-    const L=[];for(const [c,docs] of Object.entries(j.colecoes)){if(![...COLS,'config','fotos'].includes(c))continue;for(const [id,d] of Object.entries(docs||{}))if(/^[\w.~:@+-]{1,200}$/.test(id))L.push([base()+'/'+c+'/'+id,d])}
+    const L=[];for(const [c,docs] of Object.entries(j.colecoes)){if(![...COLS,'config','fotos','pdfs'].includes(c))continue;for(const [id,d] of Object.entries(docs||{}))if(/^[\w.~:@+-]{1,200}$/.test(id))L.push([base()+'/'+c+'/'+id,d])}
     for(const [id,d] of Object.entries(j.vitrine||{}))if(/^[\w-]{1,200}$/.test(id))L.push(['vitrine/'+id,so(d,VIT_CAMPOS)]);
     if(j.loja&&Object.keys(j.loja).length)L.push(['loja/info',so(j.loja,['whatsapp','instagram','texto'])]);
     let b=fs.batch(),k=0,peso=0;

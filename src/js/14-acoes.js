@@ -56,7 +56,7 @@ document.addEventListener('click',async e=>{
   if(a==='msgResp')return cop(respostas(p)[num(b.dataset.k)][1]);
   if(a==='usarSab')return save(p.id,{entregaData:iso(prazo(p).sab)});
   if(a==='copiar'||a==='copiarRec'){try{await navigator.clipboard.writeText(a==='copiar'?resumo(p,preco(p)):p.receita);toast('Copiado')}catch(_){toast('Selecione o texto e copie')}if(a==='copiar'&&p.status==='orcamento'&&!p.orcEnviadoEm)save(p.id,{orcEnviadoEm:Date.now()});return}
-  if(a==='apagar'){if(b.dataset.ok){await col('pedidos').doc(p.id).delete();sel=null;location.hash='#pedidos';toast('Pedido apagado')}else{b.dataset.ok=1;b.textContent='Confirmar?'}return}
+  if(a==='apagar'){if(b.dataset.ok){soltarPdfs('pedidos',p.id,pdfsDe(p));await col('pedidos').doc(p.id).delete();sel=null;location.hash='#pedidos';toast('Pedido apagado')}else{b.dataset.ok=1;b.textContent='Confirmar?'}return}
   if(a==='agenda'){const d=entregaDe(p)||iso(prazo(p).sab),m=$('#ag-msg');m.textContent='Abrindo o Google Agenda…';
     try{await mcp.callTool('Google Calendar','create_event',{summary:`Entrega Nó e Artes: ${p.peca||'peça'} · ${p.cliente||''}`,startTime:d+'T09:00:00',endTime:d+'T10:00:00',description:`Valor: ${brl(preco(p).final)} · Sinal: ${brl(preco(p).sinal)}${p.sinalPago?' (pago)':' (não pago)'}\nContato: ${p.contato||'—'}`});await save(p.id,{eventoCriado:true});toast('Confira e salve no Google Agenda')}
     catch(err){const c=err&&err.code;m.textContent=c==='approval_required'||c==='not_in_manifest'?'É preciso permitir o Google Agenda para este site.':'Não consegui criar o evento: '+(err&&err.message||'erro')}return}

@@ -49,7 +49,7 @@ function abrir(u){
   db={collection:n=>wCol(fs.collection(base()+'/'+n)),doc:p=>wDoc(fs.doc(base()+'/'+p))};
   registrarAparelho();assets=assetsFB;sample=true;imgOk=true;
   mcp={callTool:(s,t,a)=>{const f=x=>x.replace(/[-:]/g,'');const u=new URL('https://calendar.google.com/calendar/render');u.search=new URLSearchParams({action:'TEMPLATE',text:a.summary,dates:f(a.startTime)+'/'+f(a.endTime),ctz:'America/Sao_Paulo'});window.open(u,'_blank','noopener');return Promise.resolve()}};
-  const quiet=()=>{const ae=document.activeElement;return busy||modalOpen||(ae&&(ae.dataset?.f||ae.dataset?.cfg||['m-txt','busca','rq','lj-wa','lj-ig','lj-txt'].includes(ae.id))&&ae.tagName!=='SELECT')};
+  const quiet=()=>{const ae=document.activeElement;return busy||modalOpen||pdfV.ed||(ae&&(ae.dataset?.f||ae.dataset?.cfg||['m-txt','busca','rq','lj-wa','lj-ig','lj-txt'].includes(ae.id))&&ae.tagName!=='SELECT')};
   const timer=setTimeout(()=>{if(!loaded)$('#app').innerHTML='<div class="empty"><b>Os dados ainda não chegaram</b>Confira a internet e abra de novo.</div>'},12000);
   const rr=()=>{if(loaded&&!quiet())render()};
   const erro=err=>{clearTimeout(timer);$('#app').innerHTML='<div class="empty"><b>Não consegui abrir os pedidos</b>'+esc(err.code)+'</div>'};

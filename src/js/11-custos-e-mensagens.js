@@ -13,7 +13,7 @@ function passos(txt){const out=[];if(!txt)return out;
   if(/^\d+[.)]\s+/.test(l)&&cont)out.push({n:out.length+1,txt:l,cont});
  }return out}
 const passoTxt=t=>t.replace(/^\d+[.)]\s*/,'');
-function agoraHtml(p){const ps=passos(p.receita);if(!ps.length)return '';
+function agoraHtml(p){const gp=guiaDe(p);if(gp)return agoraPdf(p,gp);const ps=passos(p.receita);if(!ps.length)return '';
  const i=Math.min(num(p.carreira),ps.length),cur=ps[i],nx=ps[i+1],f=horasFeitas(p);
  const por=i&&f?f/i:0,falta=por?por*(ps.length-i):0;
  if(!cur)return `<div class="agora fim"><small>Receita</small><b>Todas as ${ps.length} carreiras feitas. Hora do acabamento!</b></div>`;

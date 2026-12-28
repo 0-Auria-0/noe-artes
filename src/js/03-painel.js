@@ -1,11 +1,11 @@
 function bench(p,full){
   if(!p)return `<div class="bench"><svg class="wm"><use href="#logo"/></svg><div class="m">Na bancada</div><h2>Nenhuma peça em produção</h2><p class="m" style="margin:6px 0 0;max-width:340px">Quando uma encomenda entrar na fila, ela aparece aqui com o cronômetro.</p><div class="acts"><button class="btn gold" data-act="novo">${ic('plus')}Novo pedido</button></div></div>`;
-  const f=horasFeitas(p),e=num(p.horasEst),pc=e?Math.min(100,f/e*100):0;
+  const gp=guiaDe(p),f=horasFeitas(p),e=num(p.horasEst),pc=e?Math.min(100,f/e*100):0;
   return `<div class="bench"><svg class="wm"><use href="#logo"/></svg><div class="row" style="justify-content:space-between;position:relative"><span class="m">Na bancada</span>${badge(p.status)}</div>
   <h2>${esc(p.peca||'Peça sem nome')}</h2><div class="m">${esc(p.cliente||'')}${entregaDe(p)?' · entrega '+esc(dshort(entregaDe(p))):''}</div>
   <div class="clock ${p.timerStart?'ticking':''}" id="clock">${hm(f)}</div><div class="m" style="margin-bottom:8px">${e?`de ${hm(e)} estimadas · ${Math.round(pc)}%`:'Estime as horas na ficha para ver o progresso'}</div><div class="bar"><i id="barfill" style="width:${pc}%"></i></div>${agoraHtml(p)}
   <div class="acts"><button class="btn gold" data-act="timer" data-id="${esc(p.id)}">${ic(p.timerStart?'pause':'play')}${p.timerStart?'Pausar':'Crochetar agora'}</button>
-  <div class="rc"><button data-act="carr" data-d="-1" data-id="${esc(p.id)}" aria-label="Carreira anterior">−</button><span>${(()=>{const L=passos(p.receita).length;return L?`Passo ${Math.min(num(p.carreira)+1,L)} de ${L}`:`Carreira ${num(p.carreira)}`})()}</span><button data-act="carr" data-d="1" data-id="${esc(p.id)}" aria-label="Próxima carreira">+</button></div>
+  <div class="rc"><button data-act="${gp?'gCarrP':'carr'}" data-d="-1" data-id="${esc(p.id)}" aria-label="Carreira anterior">−</button><span>${gp?`Carreira ${Math.min(feitasPdf(p,gp)+1,gp.guia.total)} de ${esc(gp.guia.total)}`:(()=>{const L=passos(p.receita).length;return L?`Passo ${Math.min(num(p.carreira)+1,L)} de ${L}`:`Carreira ${num(p.carreira)}`})()}</span><button data-act="${gp?'gCarrP':'carr'}" data-d="1" data-id="${esc(p.id)}" aria-label="Próxima carreira">+</button></div>
   ${full?'':`<button class="btn ghost" data-act="abrir" data-id="${esc(p.id)}">Abrir ficha</button>`}</div></div>`;
 }
 function tick(p){if(p&&p.timerStart)ticker=setInterval(()=>{checaPausa(p);const c=$('#clock');if(c)c.textContent=hm(horasFeitas(p));const b=$('#barfill'),e=num(p.horasEst);if(b&&e)b.style.width=Math.min(100,horasFeitas(p)/e*100)+'%'},1000)}

@@ -24,7 +24,7 @@ function mVitrine(id){
 }
 const vitCol=()=>fs.collection('vitrine');
 const semearVitrine=()=>PECAS.forEach((p,i)=>fire(vitCol().doc(p.id).set({nome:p.nome,cat:p.cat,desc:p.txt,cor:p.cor,preco:p.id==='camille'?150:0,prazo:'2 a 3 semanas',foto:fsrc(p.fotos[0]),fotos:p.fotos.map(fsrc),ativo:true,ordem:i,atualizado:Date.now()})));
-const EXTRA_ACT={
+const EXTRA_ACT={...PDF_ACT,
   desconectar:(b,id)=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmar?';return}fire(fs.doc(base()+'/aparelhos/'+id).set({desconectar:true},{merge:true}));toast('Vai sair assim que abrir')},
   semApp:()=>{try{localStorage.setItem('noe-sem-app','1')}catch(_){}render()},
   semAviso:async()=>{await saveCfg('semAviso',true);render()},
@@ -43,6 +43,7 @@ const EXTRA_ACT={
   exportar:()=>exportar()
 };
 function EXTRA_CHANGE(t){
+  if(pdfChange(t))return true;
   if(t.id==='vi-foto'){if(t.files[0])reduzir(t.files[0],1100,.8).then(d=>{viFoto=d;const p=$('#vi-prev');p.src=d;p.style.display=''}).catch(()=>toast('Não consegui ler a foto'));return true}
   if(t.id==='imp-file'){if(t.files[0])importar(t.files[0]);return true}
   if(t.dataset.vit){fire(vitCol().doc(t.dataset.vit).update({ativo:t.checked}));return true}

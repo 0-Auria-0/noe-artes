@@ -33,7 +33,7 @@ function render(){
   let v=(location.hash||'#painel').slice(1);if(v==='receita'&&!recItem(selRec))v='receitas';if(!VIEWS[v]||(v==='pedido'&&!S.pedidos.find(p=>p.id===sel)))v=v==='pedido'?'pedidos':'painel';
   nav(v);clearInterval(ticker);
   if(!loaded){$('#app').innerHTML='<div class="empty">Abrindo o ateliê…</div>';return}
-  VIEWS[v]();justificar();if(v==='painel'){const w=convite()+avisoCopia()+boasVindas();if(w)$('#app .top')?$('#app .top').insertAdjacentHTML('afterend',w):$('#app').insertAdjacentHTML('afterbegin',w)}const sn=subnav(v);if(sn){const t=$('#app .top');if(t)t.insertAdjacentHTML('afterend',sn)}
+  VIEWS[v]();justificar();montarPdf();if(v==='painel'){const w=convite()+avisoCopia()+boasVindas();if(w)$('#app .top')?$('#app .top').insertAdjacentHTML('afterend',w):$('#app').insertAdjacentHTML('afterbegin',w)}const sn=subnav(v);if(sn){const t=$('#app .top');if(t)t.insertAdjacentHTML('afterend',sn)}
 }
 const top=(t,s,btn=true)=>`<div class="top"><div><h1>${t}</h1>${s?`<p>${s}</p>`:''}</div>${btn===true?`<button class="btn gold" data-act="novo">${ic('plus')}Novo pedido</button>`:btn||''}</div>`;
 

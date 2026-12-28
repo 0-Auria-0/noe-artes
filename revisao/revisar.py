@@ -48,10 +48,18 @@ with sync_playwright() as p:
         pg.goto(B + "/"); pg.wait_for_timeout(1200); diz(f"{w}px vitrine das clientes", pg.evaluate(MEDIR))
         pg.goto(B + "/atelie?exemplo"); pg.wait_for_selector("#app h1", timeout=15000)
         for menu in (["aberto", "fechado"] if w > 900 else ["celular"]):
-            if menu == "fechado": pg.click(".sidetog")
+            if menu == "fechado": pg.click("button.sidetog")
             for t in TELAS:
                 pg.evaluate("t=>{location.hash=t}", t); pg.evaluate("()=>document.querySelectorAll('img').forEach(i=>i.loading='eager')"); pg.wait_for_timeout(500)
                 diz(f"{w}px {menu} {t}", pg.evaluate(MEDIR))
+            # receita em PDF: na biblioteca, no pedido e com o marcador aberto
+            for nome, tela, cartao, aba in (("receita em PDF", "receitas", ".rcard:has-text('coração em pixels')", "[data-rtab=anexos]"), ("pedido com PDF", "pedidos", ".kc:has-text('Lia')", "[data-tab=receita]")):
+                pg.evaluate("t=>{location.hash=t}", tela); pg.wait_for_timeout(300); pg.click(cartao); pg.click(aba)
+                try: pg.wait_for_selector(".gatual", timeout=15000)
+                except Exception: diz(f"{w}px {menu} {nome}", ["o PDF não abriu"]); continue
+                pg.wait_for_timeout(300); diz(f"{w}px {menu} {nome}", pg.evaluate(MEDIR))
+                if not pg.evaluate("()=>{const s=document.querySelector('#pdfst').getBoundingClientRect(),g=document.querySelector('.gatual').getBoundingClientRect();return g.top>=s.top-1&&g.bottom<=s.bottom+1}"): diz(f"{w}px {menu} {nome}", ["carreira atual fora da vista"])
+                pg.click("[data-act=edAbrir]"); pg.wait_for_selector(".gquadro"); diz(f"{w}px {menu} {nome}, marcador", pg.evaluate(MEDIR)); pg.click("[data-act=edCancelar]")
         diz(f"{w}px", er); cx.close()
     br.close()
 print("Tudo proporcional." if not ruim else f"{ruim} problema(s).")
